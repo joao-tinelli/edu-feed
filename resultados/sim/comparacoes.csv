@@ -1,0 +1,10 @@
+nivel,modelo_1,modelo_2,metrica,teste,n,diferenca,ic_inf,ic_sup,so_1_acerta,so_2_acerta,p,p_holm
+boa,sim-forte,sim-fraco,ra_ok,McNemar exato,30,0.09999999999999998,,,5.0,2.0,0.453125,0.90625
+boa,sim-forte,sim-fraco,folha_ok,McNemar exato,30,0.4,,,13.0,1.0,0.0018310546875,0.00732421875
+boa,sim-forte,sim-fraco,acuracia_marcacao,bootstrap pareado,30,0.08333333333333333,0.030000000000000002,0.16341666666666663,,,0.001,0.007
+ruim,sim-forte,sim-fraco,ra_ok,McNemar exato,30,0.5333333333333334,,,18.0,2.0,0.0004024505615234375,0.0032196044921875
+ruim,sim-forte,sim-fraco,folha_ok,McNemar exato,30,0.5,,,16.0,1.0,0.000274658203125,0.002471923828125
+ruim,sim-forte,sim-fraco,acuracia_marcacao,bootstrap pareado,30,0.24333333333333332,0.16,0.32999999999999996,,,0.001,0.007
+pessima,sim-forte,sim-fraco,ra_ok,McNemar exato,30,0.30000000000000004,,,12.0,3.0,0.03515625,0.10546875
+pessima,sim-forte,sim-fraco,folha_ok,McNemar exato,30,0.03333333333333333,,,1.0,0.0,1.0,1.0
+pessima,sim-forte,sim-fraco,acuracia_marcacao,bootstrap pareado,30,0.31,0.1865833333333333,0.4166666666666667,,,0.001,0.007

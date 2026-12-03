@@ -1,0 +1,34 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache / build
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Segredos e variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Logs (mantendo o diretório via .gitkeep)
+logs/*
+!logs/.gitkeep
+
+# Editores / IDEs / SO
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

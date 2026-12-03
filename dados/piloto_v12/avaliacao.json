@@ -1,0 +1,18 @@
+{
+  "conjunto": "piloto",
+  "semente": 20261130,
+  "versao_gerador": "1.2.0",
+  "n_gabaritos": 30,
+  "gabarito_oficial": [
+    "E",
+    "D",
+    "C",
+    "B",
+    "E",
+    "C",
+    "E",
+    "A",
+    "D",
+    "C"
+  ]
+}

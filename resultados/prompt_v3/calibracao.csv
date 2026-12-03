@@ -1,0 +1,16 @@
+modelo,faixa,n,confianca_media,acuracia
+gemini-3.1-flash-lite@leitura_v2,"[0.8, 0.9)",7,0.8,0.14285714285714285
+gemini-3.1-flash-lite@leitura_v2,"[0.9, 0.95)",128,0.9,0.734375
+gemini-3.1-flash-lite@leitura_v2,"[0.95, 1.0)",575,0.9957391304347826,0.8191304347826087
+gemini-3.1-flash-lite@leitura_v3,"[0.8, 0.9)",3,0.8000000000000002,1.0
+gemini-3.1-flash-lite@leitura_v3,"[0.9, 0.95)",22,0.9,0.6363636363636364
+gemini-3.1-flash-lite@leitura_v3,"[0.95, 1.0)",205,0.9944878048780488,0.7804878048780488
+gemini-3.5-flash-lite@leitura_v2,"[0.7, 0.8)",4,0.7124999999999999,0.25
+gemini-3.5-flash-lite@leitura_v2,"[0.8, 0.9)",14,0.8214285714285714,0.42857142857142855
+gemini-3.5-flash-lite@leitura_v2,"[0.9, 0.95)",130,0.9,0.6923076923076923
+gemini-3.5-flash-lite@leitura_v2,"[0.95, 1.0)",572,0.9697902097902098,0.7867132867132867
+gemini-3.5-flash-lite@leitura_v3,"[0.5, 0.7)",1,0.6,1.0
+gemini-3.5-flash-lite@leitura_v3,"[0.7, 0.8)",2,0.7,0.5
+gemini-3.5-flash-lite@leitura_v3,"[0.8, 0.9)",9,0.8,0.4444444444444444
+gemini-3.5-flash-lite@leitura_v3,"[0.9, 0.95)",35,0.9,0.45714285714285713
+gemini-3.5-flash-lite@leitura_v3,"[0.95, 1.0)",193,0.9623316062176165,0.7202072538860104

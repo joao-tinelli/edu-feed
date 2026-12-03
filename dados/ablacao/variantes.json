@@ -1,0 +1,478 @@
+{
+  "semente": 20261202,
+  "versao_ablacao": "1.0.0",
+  "versao_gerador": "1.2.0",
+  "variantes": {
+    "a0_base": {
+      "descricao": "foto boa (referência)",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "a1_geometria": {
+      "descricao": "boa + rotação e perspectiva da ruim",
+      "perfil": {
+        "rotacao_graus": [
+          3.5,
+          7.0
+        ],
+        "perspectiva_frac": [
+          0.03,
+          0.06
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "a2_desfoque": {
+      "descricao": "boa + desfoque da ruim",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          1.0,
+          2.0
+        ],
+        "blur_movimento_px": [
+          5,
+          9
+        ],
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "a3_ruido_jpeg": {
+      "descricao": "boa + ruído e JPEG da ruim",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          5.0,
+          10.0
+        ],
+        "jpeg_qualidade": [
+          50,
+          70
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "a4_iluminacao": {
+      "descricao": "boa + gradiente e sombra da ruim",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.15,
+          0.3
+        ],
+        "sombra": {
+          "fator": [
+            0.75,
+            0.85
+          ],
+          "suave": true
+        },
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "a5_resolucao": {
+      "descricao": "boa + resolução da ruim",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          1400,
+          1700
+        ]
+      }
+    },
+    "a6_ruim_sem_geometria": {
+      "descricao": "ruim com rotação e perspectiva da boa",
+      "perfil": {
+        "rotacao_graus": [
+          0.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          1.0,
+          2.0
+        ],
+        "blur_movimento_px": [
+          5,
+          9
+        ],
+        "ruido_std": [
+          5.0,
+          10.0
+        ],
+        "jpeg_qualidade": [
+          50,
+          70
+        ],
+        "gradiente": [
+          0.15,
+          0.3
+        ],
+        "sombra": {
+          "fator": [
+            0.75,
+            0.85
+          ],
+          "suave": true
+        },
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          1400,
+          1700
+        ]
+      }
+    },
+    "a7_ruim": {
+      "descricao": "ruim completa (referência)",
+      "perfil": {
+        "rotacao_graus": [
+          3.5,
+          7.0
+        ],
+        "perspectiva_frac": [
+          0.03,
+          0.06
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          1.0,
+          2.0
+        ],
+        "blur_movimento_px": [
+          5,
+          9
+        ],
+        "ruido_std": [
+          5.0,
+          10.0
+        ],
+        "jpeg_qualidade": [
+          50,
+          70
+        ],
+        "gradiente": [
+          0.15,
+          0.3
+        ],
+        "sombra": {
+          "fator": [
+            0.75,
+            0.85
+          ],
+          "suave": true
+        },
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          1400,
+          1700
+        ]
+      }
+    },
+    "r03_rotacao": {
+      "descricao": "boa com rotação de 3°",
+      "perfil": {
+        "rotacao_graus": [
+          3.0,
+          3.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "r06_rotacao": {
+      "descricao": "boa com rotação de 6°",
+      "perfil": {
+        "rotacao_graus": [
+          6.0,
+          6.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "r09_rotacao": {
+      "descricao": "boa com rotação de 9°",
+      "perfil": {
+        "rotacao_graus": [
+          9.0,
+          9.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    },
+    "r12_rotacao": {
+      "descricao": "boa com rotação de 12°",
+      "perfil": {
+        "rotacao_graus": [
+          12.0,
+          12.0
+        ],
+        "perspectiva_frac": [
+          0.0,
+          0.02
+        ],
+        "corte_margem": false,
+        "blur_gauss_sigma": [
+          0.0,
+          0.5
+        ],
+        "blur_movimento_px": null,
+        "ruido_std": [
+          0.0,
+          3.0
+        ],
+        "jpeg_qualidade": [
+          88,
+          92
+        ],
+        "gradiente": [
+          0.0,
+          0.08
+        ],
+        "sombra": null,
+        "brilho_estourado": false,
+        "lado_maior_px": [
+          2400,
+          3000
+        ]
+      }
+    }
+  }
+}

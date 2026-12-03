@@ -1,0 +1,107 @@
+# EduFeed — experimento de leitura de gabaritos (scripts)
+
+Gerador de gabaritos sintéticos com ground truth, cliente VLM (Gemini API, tier gratuito) e métricas. Configuração atual: **gerador 1.2.1**, **prompt `leitura_v2`**, modelos `gemma-4-31b-it`, `gemma-4-26b-a4b-it`, `gemini-3.5-flash-lite` e `gemini-3.1-flash-lite`.
+
+## ▶ Próximo passo: piloto 5 (Gemma com a configuração final)
+
+Usa o conjunto `dados/piloto_v12` **que já está na pasta** (não gere de novo) e o banco do piloto 4:
+
+```bash
+export GEMINI_API_KEY="sua-chave"
+python -m edufeed.cliente_vlm --dados dados/piloto_v12 --lista dados/piloto_v12/piloto_api.txt \
+  --modelos gemma-4-31b-it,gemma-4-26b-a4b-it --prompt leitura_v2 \
+  --db resultados/piloto4.sqlite --rodadas 100 --intervalo-min 5
+python -m edufeed.metricas --dados dados/piloto_v12 --db resultados/piloto4.sqlite \
+  --saida resultados/piloto5 --prompts leitura_v2
+```
+
+Pode deixar rodando de madrugada (os Gemma têm muitos 503). Depois, mande `resultados/piloto5/resumo.md`.
+
+## ⚠ Regras para não perder resultados
+
+1. **Não gere de novo um conjunto que já foi lido.** As leituras ficam no banco ligadas ao `imagem_id`; se as imagens e o `manifest.csv` forem recriados, as leituras antigas passam a ser comparadas com outro gabarito de referência. Para um conjunto novo, use outra pasta (`--saida`).
+2. **Rode só o "Próximo passo".** O restante do README é referência.
+3. **Versione o código com git** (`git init`, um commit a cada mudança, uma tag no congelamento, por exemplo `git tag congelamento-v1`). É isso que permite dizer no TCC exatamente com que código cada resultado foi gerado.
+
+## Uso geral
+
+### Instalação
+
+Python 3.11 ou mais novo.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Gerar um conjunto
+
+```bash
+python -m edufeed.gerador --conjunto bateria --n 200 --saida dados/bateria   # ~25 min
+python -m edufeed.inspecao dados/bateria                                     # grades para inspeção visual
+python -m edufeed.verificar dados/bateria                                    # reprodutibilidade (regera e compara hashes)
+```
+
+Saídas: `avaliacao.json` (semente, versão e gabarito oficial), `gabaritos.csv` (ground truth), `manifest.csv` (uma linha por imagem: RA, classes, frações de preenchimento medidas, parâmetros da degradação e SHA-256), `imagens/`, `limpas/`. O `verificar` regera os primeiros gabaritos (ou todos, com `--todos`) e confere se RA, classes e hash de cada imagem são idênticos.
+
+### Ler as imagens
+
+```bash
+python -m edufeed.cliente_vlm --dados <pasta> [--lista arquivo_com_ids.txt] --modelos <m1,m2> \
+  --db <banco.sqlite> [--prompt leitura_v2] [--rodadas N --intervalo-min M] [--esperar-virada]
+```
+
+- Respeita RPM, TPM e RPD com margem de 10%. Interrompeu? Rode de novo: o que já foi concluído (mesma imagem, modelo e versão do prompt) é pulado.
+- JSON inválido não é repetido: é um resultado medido. RA com formato errado não invalida as marcações.
+- **Erro 503** ("high demand"): falta de capacidade do servidor gratuito; conta na cota diária. O cliente espera 30 s, 90 s e 240 s, pausa o modelo depois de 3 imagens seguidas com 503 e tenta na rodada seguinte; em modelos com cota ≤ 50 por dia, pausa no primeiro 503. O 503 não entra nas métricas e aparece na tabela "Disponibilidade da API".
+- Sem API, para testar: `--modelos sim-forte,sim-fraco`.
+
+### Métricas
+
+```bash
+python -m edufeed.metricas --dados <pasta> --db <banco.sqlite> --saida <pasta_resultados> \
+  [--prompts leitura_v2[,leitura_v3]] [--referencia <nível>]
+```
+
+`resumo.md` traz disponibilidade, tabela por modelo e nível, matrizes de confusão e comparações pareadas (McNemar exato no nível da folha, bootstrap pareado por marcação, Holm). Com mais de um prompt, cada combinação vira `modelo@versão`. Com `--referencia`, acrescenta a comparação de cada nível contra o de referência no mesmo modelo (usado na ablação). Cerca de 14% das marcações são múltiplas ou ilegíveis por construção, então a taxa de revisão alta é esperada; o que importa é `fila_captura_erros`.
+
+### Bateria (depois do congelamento)
+
+```bash
+python -m edufeed.gerador --conjunto bateria --n 200 --saida dados/bateria
+python -m edufeed.cliente_vlm --dados dados/bateria \
+  --modelos gemma-4-31b-it,gemma-4-26b-a4b-it,gemini-3.5-flash-lite,gemini-3.1-flash-lite \
+  --db resultados/bateria.sqlite --rodadas 300 --intervalo-min 5 --esperar-virada
+```
+
+O Gemini 3.1 Flash-Lite pode ser desligado pelo Google a partir de 07/05/2027.
+
+## Estrutura
+
+```
+edufeed/
+  config.py       configuração central (layout, classes, degradação, modelos e cotas)
+  folha.py        renderização da folha e das marcações (fração de preenchimento medida)
+  degradacao.py   perspectiva, corte, luz, desfoque, ruído, resolução, JPEG
+  gerador.py      sorteio do conteúdo, ground truth, imagens e manifest.csv
+  verificar.py    verificação de reprodutibilidade de um conjunto
+  inspecao.py     grades para inspeção visual
+  ablacao.py      variantes do piloto 3 (perfis congelados como no gerador 1.1.0)
+  esquema.py      prompt e esquema JSON; extração e validação da resposta
+  cliente_vlm.py  provedores (Gemini API e simulado), limitador de cota, SQLite
+  metricas.py     matriz de confusão, métricas, bootstrap, McNemar, Holm, calibração
+prompts/          leitura_v1 (RA em grade), leitura_v2 (em uso), leitura_v3 (testado e descartado)
+dados/piloto_v12/ conjunto dos pilotos 4 e 5 (gerador 1.2.0; não gerar de novo)
+```
+
+## Histórico dos pilotos
+
+| Piloto | Conjunto | O que testou | Decisão |
+| --- | --- | --- | --- |
+| 1 | `dados/piloto` (gerador 1.0.0) | 4 modelos, prompt v1 | RA em linhas; resoluções maiores; tratamento do 503 |
+| 2 e 2b | `dados/piloto` (1.1.0) | prompt v2; 3.8 Flash e 3.1 Flash-Lite | 3.8 Flash trocado pelo 3.1 Flash-Lite |
+| 3 | `dados/ablacao` (1.1.0) | cada fator da foto ruim isolado | rotação recalibrada; RA 1.2 |
+| 4 | `dados/piloto_v12` (1.2.0) | layout 1.2; prompt v2 × v3 | layout 1.2 aprovado; prompt v2 mantido |
+| 5 | `dados/piloto_v12` | Gemma com a configuração final | a executar |
+
+Até a versão 1.2.0, a atribuição de RA a cada gabarito mudava a cada execução do gerador (as marcações e as imagens de um mesmo conjunto sempre foram consistentes entre si). Corrigido na 1.2.1; por isso os conjuntos antigos não devem ser gerados de novo.

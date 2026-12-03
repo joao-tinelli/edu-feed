@@ -1,0 +1,5 @@
+modelo,requisicoes,ok_200,e503,e429,rede,outros,imagens_concluidas,taxa_503
+gemini-3.5-flash-lite,18,18,0,0,0,0,18,0.0
+gemini-3.8-flash,18,2,16,0,0,0,2,0.8888888888888888
+gemma-4-26b-a4b-it,54,18,32,0,4,0,18,0.5925925925925926
+gemma-4-31b-it,107,18,89,0,0,0,18,0.8317757009345794
