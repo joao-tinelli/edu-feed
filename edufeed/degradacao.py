@@ -84,8 +84,8 @@ def _corte(rng, img, M, dst, p, params):
         l, t = fmin[0] - pad[0], fmin[1] - pad[1]
         r, b = fmax[0] + pad[2], fmax[1] + pad[3]
         params["corte"] = "nenhum"
-    l, t = int(max(l, 0)), int(max(t, 0))
-    r, b = int(min(r, W)), int(min(b, H))
+    l, t = math.floor(max(l, 0)), math.floor(max(t, 0))
+    r, b = math.ceil(min(r, W)), math.ceil(min(b, H))
     params["conteudo_intacto"] = bool(cmin[0] >= l and cmin[1] >= t and cmax[0] <= r and cmax[1] <= b)
     return img[t:b, l:r]
 
