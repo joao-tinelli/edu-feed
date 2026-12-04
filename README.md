@@ -2,20 +2,47 @@
 
 Gerador de gabaritos sintéticos com ground truth, cliente VLM (Gemini API, tier gratuito) e métricas. Configuração atual: **gerador 1.2.1**, **prompt `leitura_v2`**, modelos `gemma-4-31b-it`, `gemma-4-26b-a4b-it`, `gemini-3.5-flash-lite` e `gemini-3.1-flash-lite`.
 
-## ▶ Próximo passo: piloto 5 (Gemma com a configuração final)
+## ▶ Próximo passo: congelamento e bateria
 
-Usa o conjunto `dados/piloto_v12` **que já está na pasta** (não gere de novo) e o banco do piloto 4:
+**1. Congelar o código** (uma vez):
+
+```bash
+git init            # se ainda não fez
+git add -A && git commit -m "Congelamento do experimento: gerador 1.2.1, prompt leitura_v2"
+git tag congelamento-v1
+```
+
+**2. Gerar e verificar o conjunto da bateria** (semente 20270101, 200 gabaritos, 600 imagens; ~25 min cada comando):
+
+```bash
+python -m edufeed.gerador --conjunto bateria --n 200 --saida dados/bateria
+python -m edufeed.inspecao dados/bateria
+python -m edufeed.verificar dados/bateria --todos
+```
+
+Olhe as grades em `dados/bateria/inspecao/` antes de seguir. O `verificar` deve terminar com "todas idênticas".
+
+**3. Rodar a bateria**: um processo por modelo, todos em paralelo, para que a espera da cota diária de um modelo não trave os outros. Pode levar vários dias por causa dos 503 dos Gemma; se algo parar, é só rodar de novo o mesmo comando (o que já foi lido é pulado).
 
 ```bash
 export GEMINI_API_KEY="sua-chave"
-python -m edufeed.cliente_vlm --dados dados/piloto_v12 --lista dados/piloto_v12/piloto_api.txt \
-  --modelos gemma-4-31b-it,gemma-4-26b-a4b-it --prompt leitura_v2 \
-  --db resultados/piloto4.sqlite --rodadas 100 --intervalo-min 5
-python -m edufeed.metricas --dados dados/piloto_v12 --db resultados/piloto4.sqlite \
-  --saida resultados/piloto5 --prompts leitura_v2
+mkdir -p logs
+for M in gemini-3.5-flash-lite gemini-3.1-flash-lite gemma-4-26b-a4b-it gemma-4-31b-it; do
+  nohup python -m edufeed.cliente_vlm --dados dados/bateria --modelos $M \
+    --db resultados/bateria.sqlite --rodadas 3000 --intervalo-min 5 --esperar-virada \
+    > logs/bateria_$M.log 2>&1 &
+done
 ```
 
-Pode deixar rodando de madrugada (os Gemma têm muitos 503). Depois, mande `resultados/piloto5/resumo.md`.
+Os quatro processos gravam no mesmo banco (SQLite em modo WAL). Para ver o andamento: `tail -f logs/bateria_gemma-4-31b-it.log`. O computador precisa ficar ligado e sem suspender durante a execução.
+
+Para acompanhar sem parar a execução, em outro terminal:
+
+```bash
+python -m edufeed.metricas --dados dados/bateria --db resultados/bateria.sqlite --saida resultados/bateria
+```
+
+(A tabela "Disponibilidade da API" mostra quantas imagens cada modelo já concluiu.) A partir daqui, **não gere de novo `dados/bateria`** nem mude o código sem criar uma nova versão.
 
 ## ⚠ Regras para não perder resultados
 
@@ -102,6 +129,6 @@ dados/piloto_v12/ conjunto dos pilotos 4 e 5 (gerador 1.2.0; não gerar de novo)
 | 2 e 2b | `dados/piloto` (1.1.0) | prompt v2; 3.8 Flash e 3.1 Flash-Lite | 3.8 Flash trocado pelo 3.1 Flash-Lite |
 | 3 | `dados/ablacao` (1.1.0) | cada fator da foto ruim isolado | rotação recalibrada; RA 1.2 |
 | 4 | `dados/piloto_v12` (1.2.0) | layout 1.2; prompt v2 × v3 | layout 1.2 aprovado; prompt v2 mantido |
-| 5 | `dados/piloto_v12` | Gemma com a configuração final | a executar |
+| 5 | `dados/piloto_v12` | Gemma com a configuração final | configuração congelada (temperatura padrão nos Gemma) |
 
 Até a versão 1.2.0, a atribuição de RA a cada gabarito mudava a cada execução do gerador (as marcações e as imagens de um mesmo conjunto sempre foram consistentes entre si). Corrigido na 1.2.1; por isso os conjuntos antigos não devem ser gerados de novo.

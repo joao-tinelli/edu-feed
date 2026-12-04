@@ -221,7 +221,7 @@ def segundos_ate_virada() -> float:
 class Registro:
     def __init__(self, caminho: Path):
         caminho.parent.mkdir(parents=True, exist_ok=True)
-        self.con = sqlite3.connect(caminho)
+        self.con = sqlite3.connect(caminho, timeout=60)  # vários processos no mesmo banco
         self.con.execute("PRAGMA journal_mode=WAL")
         self.con.executescript("""
         CREATE TABLE IF NOT EXISTS chamadas (
