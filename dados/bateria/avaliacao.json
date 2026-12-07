@@ -1,0 +1,18 @@
+{
+  "conjunto": "bateria",
+  "semente": 20270101,
+  "versao_gerador": "1.2.1",
+  "n_gabaritos": 200,
+  "gabarito_oficial": [
+    "C",
+    "E",
+    "E",
+    "A",
+    "E",
+    "E",
+    "B",
+    "D",
+    "C",
+    "A"
+  ]
+}
