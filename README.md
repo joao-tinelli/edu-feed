@@ -44,6 +44,37 @@ python -m edufeed.metricas --dados dados/bateria --db resultados/bateria.sqlite 
 
 (A tabela "Disponibilidade da API" mostra quantas imagens cada modelo já concluiu.) A partir daqui, **não gere de novo `dados/bateria`** nem mude o código sem criar uma nova versão.
 
+## ▶ Em paralelo: avaliação fictícia e feedback
+
+**1. Revisar a avaliação fictícia** em `avaliacao/avaliacao_ficticia_v1.json` (versão legível no projeto: "Avaliação fictícia v1"). As alternativas corretas precisam continuar sendo 1C 2E 3E 4A 5E 6E 7B 8D 9C 10A (gabarito oficial da bateria); o script confere isso. Para ver como fica o bloco determinístico de uma questão:
+
+```bash
+python -m edufeed.feedback --exemplo-bloco 3
+```
+
+**2. Gerar o feedback** (Gemma 4 31B, uma chamada por gabarito; 600 por modelo de leitura + 200 de controle). Recomendado começar **depois que a bateria do Gemma 31B terminar**, porque os dois disputam a mesma cota (RPM, TPM e RPD) do 31B. Pode ser rodado várias vezes: a cada rodada ele pega as leituras novas e pula o que já foi feito.
+
+```bash
+nohup python -m edufeed.feedback --dados dados/bateria --leituras resultados/bateria.sqlite \
+  --db resultados/feedback.sqlite --rodadas 3000 --intervalo-min 5 --esperar-virada \
+  > logs/feedback.log 2>&1 &
+```
+
+**3. Checar a coerência**:
+
+```bash
+python -m edufeed.coerencia --dados dados/bateria --db resultados/feedback.sqlite --saida resultados/coerencia
+```
+
+Gera `resumo.md` (fidelidade à leitura e coerência com a marcação real, por fonte e nível), `coerencia.csv`, `coerencia_por_questao.csv`, a amostra de 100 parágrafos para conferência manual (`amostra_manual.csv`, embaralhada) e o critério (`criterios_manual.md`). Depois de preencher a coluna `contradiz_justificativa_S_N`:
+
+```bash
+python -m edufeed.coerencia --dados dados/bateria --db resultados/feedback.sqlite --saida resultados/coerencia \
+  --conferencia resultados/coerencia/amostra_manual.csv
+```
+
+Teste sem API: `--gerador sim-feedback` (injeta erros de propósito para mostrar que a checagem os detecta).
+
 ## ⚠ Regras para não perder resultados
 
 1. **Não gere de novo um conjunto que já foi lido.** As leituras ficam no banco ligadas ao `imagem_id`; se as imagens e o `manifest.csv` forem recriados, as leituras antigas passam a ser comparadas com outro gabarito de referência. Para um conjunto novo, use outra pasta (`--saida`).
@@ -117,7 +148,10 @@ edufeed/
   esquema.py      prompt e esquema JSON; extração e validação da resposta
   cliente_vlm.py  provedores (Gemini API e simulado), limitador de cota, SQLite
   metricas.py     matriz de confusão, métricas, bootstrap, McNemar, Holm, calibração
-prompts/          leitura_v1 (RA em grade), leitura_v2 (em uso), leitura_v3 (testado e descartado)
+  feedback.py     bloco determinístico + parágrafos por LLM (uma chamada por gabarito)
+  coerencia.py    checagem de coerência do feedback e amostra para conferência manual
+avaliacao/        avaliação fictícia (enunciados, gabarito e justificativas)
+prompts/          leitura_v1 (RA em grade), leitura_v2 (em uso), leitura_v3 (descartado), feedback_v1
 dados/piloto_v12/ conjunto dos pilotos 4 e 5 (gerador 1.2.0; não gerar de novo)
 ```
 

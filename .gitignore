@@ -25,6 +25,11 @@ build/
 logs/*
 !logs/.gitkeep
 
+# Arquivos temporários do SQLite (modo WAL)
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+
 # Editores / IDEs / SO
 .vscode/
 .idea/
