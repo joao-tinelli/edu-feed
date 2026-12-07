@@ -67,7 +67,7 @@ class ProvedorVLM(abc.ABC):
     modo: str = "sincrono"
 
     @abc.abstractmethod
-    def ler(self, modelo: str, imagem_jpeg: bytes, prompt: str, contexto: dict) -> Resposta: ...
+    def ler(self, modelo: str, imagem_jpeg: bytes | None, prompt: str, contexto: dict) -> Resposta: ...
 
     @abc.abstractmethod
     def parametros(self, modelo: str) -> dict: ...
@@ -89,18 +89,23 @@ class GeminiAPI(ProvedorVLM):
             p["temperatura"] = m["temperatura"]
         return p
 
-    def _corpo(self, modelo: str, img: bytes, prompt: str) -> dict:
+    def _corpo(self, modelo: str, img: bytes | None, prompt: str) -> dict:
+        """Com img=None, a chamada é só de texto (usada no feedback)."""
         p = self.parametros(modelo)
-        parte_img = {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(img).decode()}}
-        if p.get("media_resolution"):
-            parte_img["media_resolution"] = {"level": p["media_resolution"]}
+        partes = []
+        if img is not None:
+            parte_img = {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(img).decode()}}
+            if p.get("media_resolution"):
+                parte_img["media_resolution"] = {"level": p["media_resolution"]}
+            partes.append(parte_img)
         gen = {"maxOutputTokens": p["max_tokens_saida"]}
         if "temperatura" in p:
             gen["temperature"] = p["temperatura"]
         if p.get("thinking_level"):
             gen["thinkingConfig"] = {"thinkingLevel": p["thinking_level"]}
         # imagem antes do texto (ordem recomendada para entradas multimodais)
-        return {"contents": [{"role": "user", "parts": [parte_img, {"text": prompt}]}], "generationConfig": gen}
+        partes.append({"text": prompt})
+        return {"contents": [{"role": "user", "parts": partes}], "generationConfig": gen}
 
     def ler(self, modelo, imagem_jpeg, prompt, contexto) -> Resposta:
         url = C.API_URL.format(modelo=modelo)
@@ -171,8 +176,10 @@ class Simulado(ProvedorVLM):
 # Limitador por cota (RPM, TPM e RPD com margem)
 # ---------------------------------------------------------------------------
 class Limitador:
-    def __init__(self, modelo: str, db: "Registro", margem: float = C.MARGEM_COTA):
-        m = C.MODELOS.get(modelo, {"rpm": 10_000, "tpm": 10**9, "rpd": 10**9, "tokens_entrada_estimados": 0})
+    def __init__(self, modelo: str, db: "Registro", margem: float = C.MARGEM_COTA, tokens_estimados: int | None = None):
+        m = dict(C.MODELOS.get(modelo, {"rpm": 10_000, "tpm": 10**9, "rpd": 10**9, "tokens_entrada_estimados": 0}))
+        if tokens_estimados is not None:
+            m["tokens_entrada_estimados"] = tokens_estimados
         self.modelo, self.db = modelo, db
         self.rpm = max(int(m["rpm"] * (1 - margem)), 1)
         self.tpm = max(int(m["tpm"] * (1 - margem)), 1)
