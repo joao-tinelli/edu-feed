@@ -31,3 +31,9 @@ Recuperação de senha por e-mail; login social; múltiplos administradores pela
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- Migração `V1__users_classrooms_students_invites.sql` criou `app_user`, `classroom`, `student` e `invite` com `CHECK` explícitos de papel, alfabeto do código (`^[2-9A-HJ-KM-NP-Z]{12}$`), formato de RA (`^[0-9]{7}$`) e consistência entre `role` e `student_id`, além da coluna `revoked_at` pronta para a invalidação de convites regenerados na Spec 11.
+- Códigos expirados ou revogados retornam `410 Gone` (`INVITE_EXPIRED`); códigos já utilizados retornam `409 Conflict` (`INVITE_ALREADY_USED`), com bloqueio pessimista (`SELECT ... FOR UPDATE`) no consumo do convite.
+- Bloqueio de 5 minutos após 5 falhas seguidas por e-mail implementado em `LoginAttemptService` (`429 Too Many Requests`, `LOGIN_LOCKED`) com `Clock` injetável para testes determinísticos.
+- `jacoco.haltOnFailure` passou a `true` no `pom.xml` (meta ≥ 70%).

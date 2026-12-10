@@ -18,7 +18,7 @@ Sem spec própria; critérios aqui:
 | Marco | Spec | Requisitos | Prioridade | Status |
 | --- | --- | --- | --- | --- |
 | M0 | Esqueleto (acima) | RNF07, RNF08 | M | concluída (10/12/2026) |
-| M1 | 10 — Autenticação e convites | RF01, RF02, RNF05 | M | pendente |
+| M1 | 10 — Autenticação e convites | RF01, RF02, RNF05 | M | concluída (10/12/2026) |
 | M1 | 11 — Turmas e alunos | RF06 | M | pendente |
 | M2 | 12 — Avaliações, questões e justificativas | RF07, RF08, RNF09 | M | pendente |
 | M3 | 13 — Envio, fila e cliente VLM | RF03, RF04, RF05, RF09, RNF02, RNF03, RNF10 | M | pendente |
