@@ -1,5 +1,7 @@
 package br.edu.utfpr.edufeed.auth.repository;
 
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,4 +26,24 @@ public interface InviteRepository extends JpaRepository<Invite, Long> {
 
     @Query("select i from Invite i left join fetch i.usedBy where i.role = :role order by i.createdAt desc, i.id desc")
     List<Invite> findAllByRoleOrderByCreatedAtDesc(@Param("role") Role role);
+
+    @Query("""
+            select i from Invite i
+            where i.student.id = :studentId
+              and i.usedAt is null
+              and i.revokedAt is null
+            """)
+    List<Invite> findUnusedUnrevokedByStudentId(@Param("studentId") Long studentId);
+
+    @Query("""
+            select i from Invite i
+            where i.student.id in :studentIds
+              and i.usedAt is null
+              and i.revokedAt is null
+              and i.expiresAt > :now
+            order by i.createdAt desc, i.id desc
+            """)
+    List<Invite> findActivePendingByStudentIds(
+            @Param("studentIds") Collection<Long> studentIds,
+            @Param("now") Instant now);
 }
