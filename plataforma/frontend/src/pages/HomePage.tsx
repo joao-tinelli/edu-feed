@@ -1,7 +1,11 @@
-import { Card, CardContent, Grid, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Grid, Paper, Stack, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { getDefaultRouteForRole, useAuth } from '../features/auth/useAuth';
 import { MENSAGENS } from '../utils/mensagens';
 
 export function HomePage() {
+  const { user } = useAuth();
+
   return (
     <Stack spacing={4}>
       <Paper
@@ -13,7 +17,7 @@ export function HomePage() {
           bgcolor: 'background.paper',
         }}
       >
-        <Stack spacing={2}>
+        <Stack spacing={2.5}>
           <Typography variant="overline" color="secondary.dark" sx={{ fontWeight: 700 }}>
             {MENSAGENS.app.subtitulo}
           </Typography>
@@ -23,6 +27,27 @@ export function HomePage() {
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 780 }}>
             {MENSAGENS.inicio.descricao}
           </Typography>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', pt: 1 }}>
+            {user ? (
+              <Button
+                component={RouterLink}
+                to={getDefaultRouteForRole(user.role)}
+                variant="contained"
+                color="primary"
+              >
+                {MENSAGENS.navegacao.irParaArea}
+              </Button>
+            ) : (
+              <>
+                <Button component={RouterLink} to="/login" variant="contained" color="primary">
+                  {MENSAGENS.navegacao.entrar}
+                </Button>
+                <Button component={RouterLink} to="/cadastro" variant="outlined" color="primary">
+                  {MENSAGENS.navegacao.criarConta}
+                </Button>
+              </>
+            )}
+          </Box>
         </Stack>
       </Paper>
 
