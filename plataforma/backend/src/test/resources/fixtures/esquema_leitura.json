@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ra",
+    "ra_confianca",
+    "respostas"
+  ],
+  "properties": {
+    "ra": {
+      "type": "string"
+    },
+    "ra_confianca": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "respostas": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "questao",
+          "marcacao",
+          "confianca"
+        ],
+        "properties": {
+          "questao": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "marcacao": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "BRANCO",
+              "MULTIPLA",
+              "ILEGIVEL"
+            ]
+          },
+          "confianca": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    }
+  }
+}

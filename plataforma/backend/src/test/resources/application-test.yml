@@ -1,0 +1,12 @@
+edufeed:
+  jwt:
+    secret: test-only-placeholder-key-with-at-least-32-bytes
+    expiration: PT8H
+  admin:
+    email: admin@edufeed.test
+    password: test-only-placeholder
+  storage:
+    image-dir: ${java.io.tmpdir}/edufeed-test-images
+  vlm:
+    provider: simulated
+    gemini-api-key: ""
