@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feedbacks"
+  ],
+  "properties": {
+    "feedbacks": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "questao",
+          "marcada",
+          "correta",
+          "resultado",
+          "texto"
+        ],
+        "properties": {
+          "questao": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "marcada": {
+            "type": "string"
+          },
+          "correta": {
+            "type": "string"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "ACERTOU",
+              "ERROU",
+              "SEM_RESPOSTA"
+            ]
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

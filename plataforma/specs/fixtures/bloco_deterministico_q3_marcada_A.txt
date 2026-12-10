@@ -1,0 +1,7 @@
+Questão 3. Qual dos algoritmos de ordenação abaixo tem complexidade O(n log n) garantida no pior caso?
+Sua resposta: A.
+A) Bubble sort — Errada. A alternativa está errada porque o bubble sort compara e troca elementos vizinhos em passadas sucessivas e, no pior caso, tem complexidade O(n²). ← sua resposta
+B) Insertion sort — Errada. A alternativa está errada porque o insertion sort é O(n²) no pior caso (vetor em ordem inversa); ele só é O(n) no melhor caso, com o vetor já ordenado.
+C) Selection sort — Errada. A alternativa está errada porque o selection sort sempre procura o menor elemento no restante do vetor, o que resulta em O(n²) comparações em qualquer caso.
+D) Quicksort — Errada. A alternativa está errada porque o quicksort é O(n log n) no caso médio, mas O(n²) no pior caso, quando o pivô escolhido divide o vetor de forma muito desequilibrada.
+E) Merge sort — Correta. A alternativa está correta porque o merge sort sempre divide o vetor ao meio e intercala as metades em tempo linear, o que dá O(n log n) em qualquer caso, inclusive no pior.

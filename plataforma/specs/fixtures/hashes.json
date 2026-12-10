@@ -1,0 +1,21 @@
+{
+  "prompt_leitura_v2_layout_1.2.rendered.txt": {
+    "sha256": "f5482776eb49ac0c3f9034e20f4f0bee07e673054c3ef4e88ab80ce5ae63935d",
+    "hash_registrado_16": "f5482776eb49ac0c"
+  },
+  "prompt_feedback_v1_exemplo.rendered.txt": {
+    "sha256": "9be8632c026b03259dc40db610f20529c50127b512fd609fc2d659c80f68e267",
+    "entrada_marcadas": [
+      "C",
+      "B",
+      "ILEGIVEL",
+      "A",
+      "E",
+      "E",
+      "B",
+      "D",
+      "C",
+      "BRANCO"
+    ]
+  }
+}

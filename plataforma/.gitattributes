@@ -1,0 +1,7 @@
+# Fixtures e prompts precisam ser idênticos byte a byte
+specs/fixtures/** -text
+backend/src/main/resources/prompts/** -text
+backend/src/main/resources/schemas/** -text
+backend/src/test/resources/fixtures/** -text
+*.sh text eol=lf
+mvnw text eol=lf

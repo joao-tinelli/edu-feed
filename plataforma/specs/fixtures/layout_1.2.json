@@ -1,0 +1,75 @@
+{
+  "versao_layout": "1.2",
+  "n_questoes": 10,
+  "alternativas": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "n_digitos_ra": 7,
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "BRANCO",
+    "MULTIPLA",
+    "ILEGIVEL"
+  ],
+  "sem_leitura": "SEM_LEITURA",
+  "limiar_confianca_revisao": 0.7,
+  "variaveis_prompt_leitura": {
+    "n_questoes": 10,
+    "n_digitos": 7,
+    "alternativas": "A, B, C, D, E",
+    "primeira": "A",
+    "ultima": "E",
+    "branco": "BRANCO",
+    "multipla": "MULTIPLA",
+    "ilegivel": "ILEGIVEL",
+    "frase_guia_ra": "Os quadrados não têm números dentro: o dígito de cada quadrado é a sua posição na linha (0 a 9, da esquerda para a direita), indicada pelos cabeçalhos acima e abaixo do bloco.",
+    "exemplo": "{\"ra\": \"0000000\", \"ra_confianca\": 0.0, \"respostas\": [{\"questao\": 1, \"marcacao\": \"A\", \"confianca\": 0.0}, {\"questao\": 2, \"marcacao\": \"A\", \"confianca\": 0.0}]}"
+  },
+  "modelos": {
+    "gemma-4-31b-it": {
+      "rotulo": "Gemma 4 31B (densa)",
+      "rpm": 30,
+      "tpm": 16000,
+      "rpd": 14400,
+      "temperatura": null,
+      "thinking_level": "minimal",
+      "media_resolution": null
+    },
+    "gemma-4-26b-a4b-it": {
+      "rotulo": "Gemma 4 26B A4B (MoE)",
+      "rpm": 30,
+      "tpm": 16000,
+      "rpd": 14400,
+      "temperatura": null,
+      "thinking_level": "minimal",
+      "media_resolution": null
+    },
+    "gemini-3.5-flash-lite": {
+      "rotulo": "Gemini 3.5 Flash-Lite",
+      "rpm": 15,
+      "tpm": 250000,
+      "rpd": 500,
+      "temperatura": null,
+      "thinking_level": "minimal",
+      "media_resolution": "media_resolution_high"
+    },
+    "gemini-3.1-flash-lite": {
+      "rotulo": "Gemini 3.1 Flash-Lite",
+      "rpm": 15,
+      "tpm": 250000,
+      "rpd": 500,
+      "temperatura": null,
+      "thinking_level": "minimal",
+      "media_resolution": "media_resolution_high"
+    }
+  },
+  "observacao_renderizacao": "Os templates usam a sintaxe str.format do Python: {nome} é substituído pela variável e {{ / }} viram { / } literais. A renderização deve produzir, byte a byte, o arquivo *.rendered.txt correspondente (UTF-8, sem BOM)."
+}

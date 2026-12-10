@@ -1,0 +1,85 @@
+Você é um professor que escreve feedback curto e personalizado para um aluno, questão por questão, sobre uma prova de múltipla escolha já corrigida.
+
+Para cada questão você recebe: o enunciado, a alternativa correta com a justificativa do professor, a situação do aluno e, quando ele marcou uma alternativa errada, a justificativa do professor para essa alternativa. A situação já foi determinada e não deve ser alterada:
+- ACERTOU: o aluno marcou a alternativa correta.
+- ERROU: o aluno marcou uma alternativa errada (indicada em "marcada").
+- SEM_RESPOSTA: a resposta do aluno não pôde ser considerada (em branco, mais de uma alternativa marcada ou marcação ilegível).
+
+REGRAS PARA CADA PARÁGRAFO
+- Escreva em português, dirigindo-se ao aluno por "você", em 2 a 4 frases.
+- Baseie-se somente nas justificativas fornecidas. Não contradiga nenhuma delas e não acrescente afirmações técnicas novas.
+- Cite apenas as letras indicadas para aquela questão: a correta e, se houver, a marcada pelo aluno. Não mencione outras alternativas.
+- ACERTOU: confirme o acerto e reforce em poucas palavras o motivo, segundo a justificativa.
+- ERROU: diga que a alternativa marcada está errada e por quê, aponte a correta e diga o que revisar. Nunca diga que o aluno acertou.
+- SEM_RESPOSTA: explique que a resposta não pôde ser considerada (diga o motivo: em branco, múltipla ou ilegível), sem atribuir nenhuma alternativa ao aluno; aponte a correta e o que revisar. Nunca diga que o aluno acertou ou que marcou uma alternativa específica.
+
+FORMATO DA RESPOSTA
+Responda somente com um objeto JSON, sem texto antes ou depois e sem blocos de código, no formato:
+{"feedbacks": [{"questao": 1, "marcada": "...", "correta": "...", "resultado": "...", "texto": "..."}, ...]}
+- A lista "feedbacks" tem exatamente 10 itens, um por questão, na ordem de 1 a 10.
+- "marcada": a letra marcada pelo aluno, ou "BRANCO", "MULTIPLA" ou "ILEGIVEL", copiada dos dados da questão.
+- "correta": a letra correta, copiada dos dados da questão.
+- "resultado": "ACERTOU", "ERROU" ou "SEM_RESPOSTA", copiado da situação da questão.
+- "texto": o parágrafo de feedback.
+
+DADOS DA PROVA DO ALUNO
+Questão 1
+Enunciado: Qual é a complexidade de tempo, no pior caso, da busca binária em um vetor ordenado com n elementos?
+Correta: C) O(log n) — justificativa: A alternativa está correta porque cada comparação divide pela metade o intervalo de busca, de modo que, no pior caso, são necessárias cerca de log₂ n comparações.
+Situação: ACERTOU
+Marcada: C
+
+Questão 2
+Enunciado: Qual estrutura de dados segue a política LIFO (o último elemento inserido é o primeiro a ser removido)?
+Correta: E) Pilha — justificativa: A alternativa está correta porque na pilha as operações de inserção (push) e remoção (pop) ocorrem no mesmo extremo, o topo, de modo que o último elemento inserido é o primeiro removido.
+Situação: ERROU
+Marcada: B
+Justificativa da marcada: B) Fila de prioridade — A alternativa está errada porque a fila de prioridade remove o elemento de maior (ou menor) prioridade, independentemente da ordem de inserção.
+
+Questão 3
+Enunciado: Qual dos algoritmos de ordenação abaixo tem complexidade O(n log n) garantida no pior caso?
+Correta: E) Merge sort — justificativa: A alternativa está correta porque o merge sort sempre divide o vetor ao meio e intercala as metades em tempo linear, o que dá O(n log n) em qualquer caso, inclusive no pior.
+Marcada: ILEGIVEL
+Situação: SEM_RESPOSTA (marcação ilegível)
+
+Questão 4
+Enunciado: Em uma árvore binária de busca, qual percurso visita as chaves em ordem crescente?
+Correta: A) Em ordem (subárvore esquerda, raiz, subárvore direita) — justificativa: A alternativa está correta porque, na árvore binária de busca, as chaves menores ficam à esquerda e as maiores à direita; visitar esquerda, raiz e direita produz, portanto, as chaves em ordem crescente.
+Situação: ACERTOU
+Marcada: A
+
+Questão 5
+Enunciado: Qual é o valor decimal do número binário 101101?
+Correta: E) 45 — justificativa: A alternativa está correta porque 101101 tem ligados os bits de valor 32, 8, 4 e 1, e 32 + 8 + 4 + 1 = 45.
+Situação: ACERTOU
+Marcada: E
+
+Questão 6
+Enunciado: Em uma tabela hash com tratamento de colisões por encadeamento separado, o que acontece quando duas chaves diferentes são mapeadas para o mesmo índice?
+Correta: E) As duas chaves ficam armazenadas em uma lista ligada associada àquele índice. — justificativa: A alternativa está correta porque, no encadeamento separado, cada posição da tabela guarda uma lista com todos os elementos mapeados para ela, e as chaves que colidem convivem nessa lista.
+Situação: ACERTOU
+Marcada: E
+
+Questão 7
+Enunciado: Qual é a complexidade de tempo para acessar o i-ésimo elemento de uma lista simplesmente encadeada, sem nenhuma estrutura auxiliar de índice?
+Correta: B) O(n) — justificativa: A alternativa está correta porque, na lista encadeada, só se chega ao i-ésimo nó seguindo os ponteiros a partir do primeiro, o que no pior caso exige percorrer os n nós.
+Situação: ACERTOU
+Marcada: B
+
+Questão 8
+Enunciado: Qual algoritmo encontra os caminhos mínimos de um vértice de origem para todos os demais vértices em um grafo com pesos não negativos nas arestas?
+Correta: D) Algoritmo de Dijkstra — justificativa: A alternativa está correta porque o algoritmo de Dijkstra calcula as menores distâncias de uma origem a todos os vértices, desde que os pesos das arestas sejam não negativos.
+Situação: ACERTOU
+Marcada: D
+
+Questão 9
+Enunciado: Qual valor é escrito pelo pseudocódigo a seguir? soma ← 0; para i de 1 até 4 faça soma ← soma + i × i; escreva(soma)
+Correta: C) 30 — justificativa: A alternativa está correta porque o laço acumula 1 + 4 + 9 + 16, que dá 30.
+Situação: ACERTOU
+Marcada: C
+
+Questão 10
+Enunciado: Qual estrutura de dados é usada para controlar a ordem de visita dos vértices na busca em largura (BFS) em um grafo?
+Correta: A) Fila — justificativa: A alternativa está correta porque a busca em largura visita os vértices na ordem em que foram descobertos, nível por nível, o que é garantido pela política FIFO da fila.
+Marcada: BRANCO
+Situação: SEM_RESPOSTA (em branco)

@@ -1,0 +1,17 @@
+# Back-end
+backend/target/
+
+# Front-end
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/*.tsbuildinfo
+
+# Segredos
+.env
+*.sqlite
+
+# IDE
+.idea/
+.vscode/
+*.iml
