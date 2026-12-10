@@ -15,7 +15,7 @@ export function getDefaultRouteForRole(role: Role): string {
     case 'ADMIN':
       return '/admin/convites';
     case 'TEACHER':
-      return '/professor';
+      return '/professor/turmas';
     case 'STUDENT':
       return '/aluno';
   }

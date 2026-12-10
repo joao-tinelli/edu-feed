@@ -44,21 +44,31 @@ describe('LoginPage', () => {
 
   it('autentica professor, salva token e redireciona para a área do professor', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          token: 'jwt-docente-123',
-          user: {
-            id: 10,
-            name: 'Prof. Marcos',
-            email: 'marcos@utfpr.edu.br',
-            role: 'TEACHER',
-            student: null,
-          },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url === '/api/auth/login') {
+        return new Response(
+          JSON.stringify({
+            token: 'jwt-docente-123',
+            user: {
+              id: 10,
+              name: 'Prof. Marcos',
+              email: 'marcos@utfpr.edu.br',
+              role: 'TEACHER',
+              student: null,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url === '/api/classrooms') {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
 
     renderAppAt('/login');
 
@@ -67,7 +77,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: MENSAGENS.login.botaoEntrar }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: MENSAGENS.areas.professorTitulo }),
+      await screen.findByRole('heading', { level: 1, name: MENSAGENS.turmas.titulo }),
     ).toBeInTheDocument();
     expect(getAuthToken()).toBe('jwt-docente-123');
   });

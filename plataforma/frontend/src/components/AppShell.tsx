@@ -43,7 +43,7 @@ export function AppShell({ children }: AppShellProps) {
             </Button>
           )}
           {user?.role === 'TEACHER' && (
-            <Button component={RouterLink} to="/professor" color="inherit">
+            <Button component={RouterLink} to="/professor/turmas" color="inherit">
               {MENSAGENS.navegacao.painelProfessor}
             </Button>
           )}

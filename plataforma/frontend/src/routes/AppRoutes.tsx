@@ -1,13 +1,14 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { AdminInvitesPage } from '../pages/AdminInvitesPage';
+import { ClassroomDetailPage } from '../pages/ClassroomDetailPage';
 import { ForbiddenPage } from '../pages/ForbiddenPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { StudentHomePage } from '../pages/StudentHomePage';
-import { TeacherHomePage } from '../pages/TeacherHomePage';
+import { TeacherClassroomsPage } from '../pages/TeacherClassroomsPage';
 import { ProtectedRoute } from './ProtectedRoute';
 
 export function AppRoutes() {
@@ -30,7 +31,23 @@ export function AppRoutes() {
           path="/professor"
           element={
             <ProtectedRoute allowedRoles={['TEACHER']}>
-              <TeacherHomePage />
+              <Navigate to="/professor/turmas" replace />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/turmas"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <TeacherClassroomsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/turmas/:classroomId"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <ClassroomDetailPage />
             </ProtectedRoute>
           }
         />
