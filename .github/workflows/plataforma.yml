@@ -1,0 +1,62 @@
+name: Plataforma EduFeed CI
+
+on:
+  push:
+    paths:
+      - 'plataforma/**'
+      - '.github/workflows/plataforma.yml'
+  pull_request:
+    paths:
+      - 'plataforma/**'
+      - '.github/workflows/plataforma.yml'
+
+jobs:
+  backend:
+    name: Back-end (Maven + Testcontainers + JaCoCo)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plataforma/backend
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: plataforma/backend/pom.xml
+
+      - name: Compilar, testar e verificar cobertura
+        run: ./mvnw -B verify
+
+  frontend:
+    name: Front-end (ESLint + Vitest + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plataforma/frontend
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plataforma/frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Testes
+        run: npm run test
+
+      - name: Build de produção
+        run: npm run build
