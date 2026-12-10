@@ -27,3 +27,9 @@ Matrícula do mesmo aluno em várias turmas; envio de convite por e-mail.
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- Reaproveita o esquema `V1` (`classroom`, `student`, `invite`). Toda busca ou mutação de turma e aluno filtra pelo `teacher_id` autenticado, retornando `404` quando inexistente ou pertencente a outro professor (`CA-11.1`).
+- Importação CSV (`POST /api/classrooms/{id}/students/import`, `multipart/form-data`) valida UTF-8 (com remoção de BOM opcional) e cabeçalho `nome;ra`; grava linhas válidas e devolve relatório por linha rejeitada (`CA-11.3`), rejeitando com `400` sem gravar nada quando o cabeçalho/arquivo ou todas as linhas são inválidos.
+- Portas `ClassroomAssessmentPort` e `StudentSheetAssociationPort` permitem que os módulos das Specs 12 e 13/14 conectem a contagem de avaliações (bloqueio de exclusão de turma) e a reassociação de folhas não publicadas na alteração confirmada de RA sem acoplamento circular.
+- Regeneração de convite (`POST /api/students/{id}/invite`) marca convites pendentes anteriores com `revoked_at` (`410 INVITE_EXPIRED`, `CA-11.4`) e bloqueia emissão quando o aluno já possui conta vinculada (`409 STUDENT_ALREADY_LINKED`, `CA-11.5`).
