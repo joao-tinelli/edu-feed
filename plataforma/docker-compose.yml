@@ -24,6 +24,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/edufeed}
       DB_USER: ${DB_USER:-edufeed}
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
