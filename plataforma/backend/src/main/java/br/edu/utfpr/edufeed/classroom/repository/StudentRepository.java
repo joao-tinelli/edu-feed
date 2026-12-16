@@ -36,6 +36,10 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     boolean existsByRaAndIdNot(String ra, Long id);
 
+    Optional<Student> findByClassroomIdAndRa(Long classroomId, String ra);
+
+    Optional<Student> findByRa(String ra);
+
     @Query("select s.ra from Student s where s.ra in :ras")
     Set<String> findExistingRas(@Param("ras") Collection<String> ras);
 

@@ -26,8 +26,9 @@ spring:
       enabled: true
   servlet:
     multipart:
-      max-file-size: ${UPLOAD_MAX_MB:15}MB
-      max-request-size: 200MB
+      # Limite técnico amplo no contêiner para permitir rejeição individual por arquivo (> UPLOAD_MAX_MB) no serviço (CA-13.2)
+      max-file-size: 100MB
+      max-request-size: 500MB
 
 management:
   endpoints:
@@ -58,6 +59,11 @@ edufeed:
     upload-max-mb: ${UPLOAD_MAX_MB:15}
   review:
     confidence-threshold: ${REVIEW_CONFIDENCE_THRESHOLD:0.70}
+  queue:
+    scheduler-enabled: ${QUEUE_SCHEDULER_ENABLED:true}
+    poll-interval-ms: 5000
+    worker-threads: 2
+    batch-size: 4
   vlm:
     provider: ${VLM_PROVIDER:gemini}
     gemini-api-key: ${GEMINI_API_KEY:}

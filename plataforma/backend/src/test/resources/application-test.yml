@@ -10,3 +10,5 @@ edufeed:
   vlm:
     provider: simulated
     gemini-api-key: ""
+  queue:
+    scheduler-enabled: false

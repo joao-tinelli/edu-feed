@@ -68,6 +68,7 @@ public class SecurityConfig {
                                 "/api/classrooms/**",
                                 "/api/students/**",
                                 "/api/assessments/**",
+                                "/api/sheets/**",
                                 "/api/experiments/**").hasRole("TEACHER")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
