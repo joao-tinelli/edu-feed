@@ -191,6 +191,13 @@ export function ClassroomDetailPage() {
             >
               {MENSAGENS.alunos.botaoCopiarPendentes}
             </Button>
+            <Button
+              component={RouterLink}
+              to={`/professor/turmas/${classroom.id}/avaliacoes`}
+              variant="outlined"
+            >
+              {MENSAGENS.avaliacoes.botaoVerAvaliacoes}
+            </Button>
           </Box>
         </Box>
       </Box>

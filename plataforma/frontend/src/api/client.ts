@@ -7,6 +7,7 @@ export class ApiError extends Error {
   readonly code: string;
   readonly title: string;
   readonly fieldErrors: Record<string, string>;
+  readonly missingItems: string[];
 
   constructor(problem: ProblemDetail, fallbackStatus: number) {
     super(problem.detail ?? MENSAGENS.erros.inesperado);
@@ -15,6 +16,7 @@ export class ApiError extends Error {
     this.code = problem.code ?? 'UNKNOWN_ERROR';
     this.title = problem.title ?? MENSAGENS.erros.inesperado;
     this.fieldErrors = problem.errors ?? {};
+    this.missingItems = problem.missingItems ?? [];
   }
 }
 

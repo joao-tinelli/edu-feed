@@ -4,6 +4,12 @@ export type InviteStatus = 'PENDING' | 'USED' | 'EXPIRED';
 
 export type StudentAccountStatus = 'NO_INVITE' | 'INVITE_PENDING' | 'LINKED';
 
+export type AssessmentStatus = 'DRAFT' | 'READY';
+
+export type JustificationStatus = 'DRAFT_LLM' | 'APPROVED';
+
+export type OptionLetter = 'A' | 'B' | 'C' | 'D' | 'E';
+
 export interface ProblemDetail {
   type?: string;
   title?: string;
@@ -12,6 +18,7 @@ export interface ProblemDetail {
   instance?: string;
   code?: string;
   errors?: Record<string, string>;
+  missingItems?: string[];
 }
 
 export interface StudentProfile {
@@ -125,4 +132,73 @@ export interface CsvImportResultDto {
   rejectedCount: number;
   imported: StudentDto[];
   rejected: CsvRejectedLineDto[];
+}
+
+export interface CreateAssessmentRequest {
+  title: string;
+  appliedOn: string | null;
+}
+
+export interface UpdateOptionInput {
+  letter: OptionLetter;
+  text: string;
+  justification: string;
+}
+
+export interface UpdateQuestionInput {
+  number: number;
+  statement: string;
+  correctOption: OptionLetter | null;
+  options: UpdateOptionInput[];
+}
+
+export interface UpdateAssessmentRequest {
+  title: string;
+  appliedOn: string | null;
+  questions: UpdateQuestionInput[];
+}
+
+export interface OptionDto {
+  id: number;
+  letter: OptionLetter;
+  text: string;
+  justification: string;
+  justificationStatus: JustificationStatus | null;
+  draftVlmCallId: number | null;
+}
+
+export interface QuestionDto {
+  id: number;
+  number: number;
+  statement: string;
+  correctOption: OptionLetter | null;
+  justificationsApproved: boolean;
+  options: OptionDto[];
+}
+
+export interface AssessmentSummaryDto {
+  id: number;
+  classroomId: number;
+  title: string;
+  appliedOn: string | null;
+  layoutVersion: string;
+  status: AssessmentStatus;
+  sheetCount: number;
+  createdAt: string;
+}
+
+export interface AssessmentDetailDto {
+  id: number;
+  classroomId: number;
+  classroomName: string;
+  classroomTerm: string;
+  title: string;
+  appliedOn: string | null;
+  layoutVersion: string;
+  status: AssessmentStatus;
+  sheetCount: number;
+  canMarkReady: boolean;
+  missingItems: string[];
+  questions: QuestionDto[];
+  createdAt: string;
 }

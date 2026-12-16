@@ -171,6 +171,15 @@ export function TeacherClassroomsPage() {
                       >
                         {MENSAGENS.turmas.abrirTurma}
                       </Button>
+                      <Button
+                        component={RouterLink}
+                        to={`/professor/turmas/${classroom.id}/avaliacoes`}
+                        size="small"
+                        variant="outlined"
+                        color="secondary"
+                      >
+                        {MENSAGENS.turmas.abrirAvaliacoes}
+                      </Button>
                       <Button size="small" onClick={() => openEdit(classroom)}>
                         {MENSAGENS.app.editar}
                       </Button>

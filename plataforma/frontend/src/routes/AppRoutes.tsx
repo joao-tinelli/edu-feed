@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { AdminInvitesPage } from '../pages/AdminInvitesPage';
+import { AssessmentEditorPage } from '../pages/AssessmentEditorPage';
+import { ClassroomAssessmentsPage } from '../pages/ClassroomAssessmentsPage';
 import { ClassroomDetailPage } from '../pages/ClassroomDetailPage';
 import { ForbiddenPage } from '../pages/ForbiddenPage';
 import { HomePage } from '../pages/HomePage';
@@ -48,6 +50,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['TEACHER']}>
               <ClassroomDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/turmas/:classroomId/avaliacoes"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <ClassroomAssessmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/avaliacoes/:assessmentId"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <AssessmentEditorPage />
             </ProtectedRoute>
           }
         />
