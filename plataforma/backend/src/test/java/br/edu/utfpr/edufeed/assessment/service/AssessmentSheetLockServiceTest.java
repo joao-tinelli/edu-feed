@@ -26,7 +26,9 @@ import br.edu.utfpr.edufeed.common.web.ApiException;
 import br.edu.utfpr.edufeed.vlm.service.PromptTemplateService;
 import br.edu.utfpr.edufeed.vlm.service.SimulatedVlmProvider;
 import br.edu.utfpr.edufeed.vlm.service.VlmCallRecorder;
+import br.edu.utfpr.edufeed.vlm.service.VlmCostCalculator;
 import br.edu.utfpr.edufeed.vlm.service.VlmJsonValidator;
+import br.edu.utfpr.edufeed.vlm.service.VlmProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +76,7 @@ class AssessmentSheetLockServiceTest {
                 new VlmJsonValidator(mapper),
                 new SimulatedVlmProvider(mapper),
                 vlmCallRecorder,
+                new VlmCostCalculator(new VlmProperties()),
                 Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneOffset.UTC),
                 "gemma-4-31b-it");
     }

@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import br.edu.utfpr.edufeed.vlm.domain.VlmOutcome;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,6 +23,9 @@ import org.springframework.web.client.RestClientResponseException;
  * seguindo o contrato do experimento (imagem antes do texto, {@code thinkingLevel=minimal}, sem {@code temperature}).
  */
 public class GeminiApiProvider implements VlmProvider {
+
+    private static final Pattern RETRY_DURATION_PATTERN =
+            Pattern.compile("^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+(?:\\.\\d+)?)s)?$");
 
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
@@ -149,12 +154,13 @@ public class GeminiApiProvider implements VlmProvider {
         String body = ex.getResponseBodyAsString();
         if (code == 429) {
             boolean perDay = body != null && body.contains("PerDay");
+            Duration retryDelay = perDay ? null : parseRetryDelayOrDefault(body, Duration.ofSeconds(60));
             return new VlmProviderException(
                     providerName(),
                     code,
                     perDay ? VlmOutcome.QUOTA_DAY : VlmOutcome.RATE_LIMITED,
                     perDay ? "Cota diária do modelo esgotada (429 PerDay)." : "Limite de taxa atingido (429).",
-                    Duration.ofSeconds(60));
+                    retryDelay);
         }
         if (code >= 500) {
             return new VlmProviderException(
@@ -170,5 +176,59 @@ public class GeminiApiProvider implements VlmProvider {
                 VlmOutcome.CONFIG_ERROR,
                 "Erro de configuração ou requisição recusada pelo provedor VLM (HTTP " + code + ").",
                 null);
+    }
+
+    Duration parseRetryDelayOrDefault(String body, Duration fallback) {
+        if (body == null || body.isBlank()) {
+            return fallback;
+        }
+        try {
+            JsonNode details = objectMapper.readTree(body).path("error").path("details");
+            if (details.isArray()) {
+                for (JsonNode det : details) {
+                    String type = det.path("@type").asText("");
+                    if (type.endsWith("RetryInfo") && det.hasNonNull("retryDelay")) {
+                        Duration parsed = parseDurationLiteral(det.get("retryDelay").asText());
+                        if (parsed != null && !parsed.isZero() && !parsed.isNegative()) {
+                            return parsed;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Mantém fallback de 60 s se o corpo não for JSON estruturado com RetryInfo
+        }
+        return fallback;
+    }
+
+    static Duration parseDurationLiteral(String literal) {
+        if (literal == null) {
+            return null;
+        }
+        String trimmed = literal.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        Matcher m = RETRY_DURATION_PATTERN.matcher(trimmed);
+        if (!m.matches()) {
+            return null;
+        }
+        String hGroup = m.group(1);
+        String mGroup = m.group(2);
+        String sGroup = m.group(3);
+        if (hGroup == null && mGroup == null && sGroup == null) {
+            return null;
+        }
+        long totalMillis = 0L;
+        if (hGroup != null) {
+            totalMillis += Long.parseLong(hGroup) * 3_600_000L;
+        }
+        if (mGroup != null) {
+            totalMillis += Long.parseLong(mGroup) * 60_000L;
+        }
+        if (sGroup != null) {
+            totalMillis += Math.round(Double.parseDouble(sGroup) * 1000.0);
+        }
+        return Duration.ofMillis(totalMillis);
     }
 }

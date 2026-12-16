@@ -37,6 +37,7 @@ import br.edu.utfpr.edufeed.vlm.domain.VlmOutcome;
 import br.edu.utfpr.edufeed.vlm.domain.VlmPurpose;
 import br.edu.utfpr.edufeed.vlm.service.PromptTemplateService;
 import br.edu.utfpr.edufeed.vlm.service.VlmCallRecorder;
+import br.edu.utfpr.edufeed.vlm.service.VlmCostCalculator;
 import br.edu.utfpr.edufeed.vlm.service.VlmJsonValidator;
 import br.edu.utfpr.edufeed.vlm.service.VlmProvider;
 import br.edu.utfpr.edufeed.vlm.service.VlmProviderException;
@@ -68,6 +69,7 @@ public class AssessmentService {
     private final VlmJsonValidator vlmJsonValidator;
     private final VlmProvider vlmProvider;
     private final VlmCallRecorder vlmCallRecorder;
+    private final VlmCostCalculator vlmCostCalculator;
     private final Clock clock;
     private final String draftModel;
 
@@ -82,6 +84,7 @@ public class AssessmentService {
             VlmJsonValidator vlmJsonValidator,
             VlmProvider vlmProvider,
             VlmCallRecorder vlmCallRecorder,
+            VlmCostCalculator vlmCostCalculator,
             Clock clock,
             @Value("${edufeed.vlm.draft-model:gemma-4-31b-it}") String draftModel) {
         this.assessmentRepository = assessmentRepository;
@@ -94,6 +97,7 @@ public class AssessmentService {
         this.vlmJsonValidator = vlmJsonValidator;
         this.vlmProvider = vlmProvider;
         this.vlmCallRecorder = vlmCallRecorder;
+        this.vlmCostCalculator = vlmCostCalculator;
         this.clock = clock;
         this.draftModel = draftModel;
     }
@@ -272,7 +276,11 @@ public class AssessmentService {
                 response.tokensIn(),
                 response.tokensOut(),
                 response.tokensThinking(),
-                null);
+                vlmCostCalculator.calculateEquivalentUsd(
+                        draftModel,
+                        response.tokensIn(),
+                        response.tokensOut(),
+                        response.tokensThinking()));
         VlmCall savedCall = vlmCallRecorder.saveNewTransaction(call);
 
         log.info(

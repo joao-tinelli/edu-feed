@@ -33,7 +33,8 @@ class FixturesSyncTest {
             "esquema_feedback.json", MAIN_RESOURCES.resolve("schemas/esquema_feedback.json"),
             "layout_1.2.json", MAIN_RESOURCES.resolve("fixtures/layout_1.2.json"),
             "folha_respostas_layout_1.2.pdf", MAIN_RESOURCES.resolve("fixtures/folha_respostas_layout_1.2.pdf"),
-            "avaliacao_ficticia_v1.json", MAIN_RESOURCES.resolve("fixtures/avaliacao_ficticia_v1.json"));
+            "avaliacao_ficticia_v1.json", MAIN_RESOURCES.resolve("fixtures/avaliacao_ficticia_v1.json"),
+            "imagens/gabarito_real.json", MAIN_RESOURCES.resolve("fixtures/imagens/gabarito_real.json"));
 
     @Test
     void mainResourcesPromptsAndSchemasAreIdenticalToSpecsFixtures() throws IOException {

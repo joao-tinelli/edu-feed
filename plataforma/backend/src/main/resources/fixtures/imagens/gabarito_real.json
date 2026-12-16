@@ -1,0 +1,53 @@
+{
+  "G001_boa": {
+    "ra": "1063269",
+    "classes": [
+      "B",
+      "ILEGIVEL",
+      "C",
+      "MULTIPLA",
+      "D",
+      "E",
+      "D",
+      "A",
+      "B",
+      "A"
+    ],
+    "nivel": "boa",
+    "sha256": "1438a5b6278c2df773ef3c8e3e6558e61070cd888bd27254612c4d1d321a626a"
+  },
+  "G002_ruim": {
+    "ra": "9020139",
+    "classes": [
+      "E",
+      "D",
+      "MULTIPLA",
+      "C",
+      "C",
+      "C",
+      "BRANCO",
+      "A",
+      "D",
+      "ILEGIVEL"
+    ],
+    "nivel": "ruim",
+    "sha256": "45e04f8395e17f3be4099a80bb4d5dc1496cf4ab74b98f821c7b752d3705b927"
+  },
+  "G003_pessima": {
+    "ra": "0281266",
+    "classes": [
+      "D",
+      "E",
+      "E",
+      "B",
+      "D",
+      "C",
+      "BRANCO",
+      "D",
+      "BRANCO",
+      "ILEGIVEL"
+    ],
+    "nivel": "pessima",
+    "sha256": "1ce1895175466e8a8b4e482735bf01dbf8f18e2ae3e706a67f50a395f59689a9"
+  }
+}

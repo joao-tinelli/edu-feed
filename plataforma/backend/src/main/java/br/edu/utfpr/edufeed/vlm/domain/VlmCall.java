@@ -239,6 +239,22 @@ public class VlmCall {
         return tokensThinking;
     }
 
+    public BigDecimal getCostUsd() {
+        return costUsd;
+    }
+
+    public BigDecimal getCostEquivalentUsd() {
+        return costEquivalentUsd;
+    }
+
+    public String getMode() {
+        return mode;
+    }
+
+    public String getTier() {
+        return tier;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
