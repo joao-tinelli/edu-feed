@@ -1,25 +1,32 @@
 package br.edu.utfpr.edufeed.common.web;
 
+import java.util.Collections;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 
-/**
- * Exceção de negócio convertida em {@code ProblemDetail} pelo {@link GlobalExceptionHandler}.
- *
- * @param code   código estável (ex.: {@code ASSESSMENT_NOT_READY}), exposto no campo {@code code}
- * @param title  título curto em português
- * @param detail mensagem em português para o usuário
- */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final String code;
     private final String title;
+    private final Map<String, Object> properties;
 
     public ApiException(HttpStatus status, String code, String title, String detail) {
+        this(status, code, title, detail, Collections.emptyMap());
+    }
+
+    public ApiException(
+            HttpStatus status,
+            String code,
+            String title,
+            String detail,
+            Map<String, Object> properties) {
         super(detail);
         this.status = status;
         this.code = code;
         this.title = title;
+        this.properties = properties == null ? Collections.emptyMap() : Map.copyOf(properties);
     }
 
     public HttpStatus getStatus() {
@@ -32,5 +39,9 @@ public class ApiException extends RuntimeException {
 
     public String getTitle() {
         return title;
+    }
+
+    public Map<String, Object> getProperties() {
+        return properties;
     }
 }

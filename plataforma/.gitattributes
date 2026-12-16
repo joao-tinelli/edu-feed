@@ -5,3 +5,4 @@ backend/src/main/resources/schemas/** -text
 backend/src/test/resources/fixtures/** -text
 *.sh text eol=lf
 mvnw text eol=lf
+backend/src/main/resources/fixtures/** -text

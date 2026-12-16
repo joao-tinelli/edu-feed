@@ -1,0 +1,127 @@
+{
+  "versao": "avaliacao_ficticia_v1",
+  "titulo": "Avaliação fictícia — Algoritmos e Estruturas de Dados",
+  "observacao": "Rascunho gerado com apoio de LLM e pendente de revisão do autor (RF08). As alternativas corretas seguem o gabarito oficial sorteado pelo gerador para a semente da bateria (20270101).",
+  "questoes": [
+    {
+      "numero": 1,
+      "enunciado": "Qual é a complexidade de tempo, no pior caso, da busca binária em um vetor ordenado com n elementos?",
+      "correta": "C",
+      "alternativas": {
+        "A": {"texto": "O(1)", "justificativa": "A alternativa está errada porque a busca binária não acessa o elemento procurado diretamente: ela precisa comparar e descartar metades do vetor até encontrá-lo ou concluir que ele não existe."},
+        "B": {"texto": "O(n)", "justificativa": "A alternativa está errada porque O(n) é a complexidade da busca linear, que examina os elementos um a um; a busca binária descarta metade dos candidatos a cada comparação."},
+        "C": {"texto": "O(log n)", "justificativa": "A alternativa está correta porque cada comparação divide pela metade o intervalo de busca, de modo que, no pior caso, são necessárias cerca de log₂ n comparações."},
+        "D": {"texto": "O(n log n)", "justificativa": "A alternativa está errada porque O(n log n) é a complexidade de algoritmos de ordenação eficientes, como o merge sort, e não de uma busca em vetor já ordenado."},
+        "E": {"texto": "O(n²)", "justificativa": "A alternativa está errada porque O(n²) corresponde a algoritmos com laços aninhados sobre os n elementos, como o bubble sort; a busca binária nem chega a percorrer o vetor inteiro uma vez."}
+      }
+    },
+    {
+      "numero": 2,
+      "enunciado": "Qual estrutura de dados segue a política LIFO (o último elemento inserido é o primeiro a ser removido)?",
+      "correta": "E",
+      "alternativas": {
+        "A": {"texto": "Fila", "justificativa": "A alternativa está errada porque a fila segue a política FIFO: o primeiro elemento inserido é o primeiro a ser removido."},
+        "B": {"texto": "Fila de prioridade", "justificativa": "A alternativa está errada porque a fila de prioridade remove o elemento de maior (ou menor) prioridade, independentemente da ordem de inserção."},
+        "C": {"texto": "Lista duplamente encadeada", "justificativa": "A alternativa está errada porque a lista duplamente encadeada permite inserir e remover em qualquer posição; ela não impõe, por si só, uma política de remoção."},
+        "D": {"texto": "Tabela hash", "justificativa": "A alternativa está errada porque a tabela hash organiza os elementos pela chave, para acesso direto, e não pela ordem de inserção."},
+        "E": {"texto": "Pilha", "justificativa": "A alternativa está correta porque na pilha as operações de inserção (push) e remoção (pop) ocorrem no mesmo extremo, o topo, de modo que o último elemento inserido é o primeiro removido."}
+      }
+    },
+    {
+      "numero": 3,
+      "enunciado": "Qual dos algoritmos de ordenação abaixo tem complexidade O(n log n) garantida no pior caso?",
+      "correta": "E",
+      "alternativas": {
+        "A": {"texto": "Bubble sort", "justificativa": "A alternativa está errada porque o bubble sort compara e troca elementos vizinhos em passadas sucessivas e, no pior caso, tem complexidade O(n²)."},
+        "B": {"texto": "Insertion sort", "justificativa": "A alternativa está errada porque o insertion sort é O(n²) no pior caso (vetor em ordem inversa); ele só é O(n) no melhor caso, com o vetor já ordenado."},
+        "C": {"texto": "Selection sort", "justificativa": "A alternativa está errada porque o selection sort sempre procura o menor elemento no restante do vetor, o que resulta em O(n²) comparações em qualquer caso."},
+        "D": {"texto": "Quicksort", "justificativa": "A alternativa está errada porque o quicksort é O(n log n) no caso médio, mas O(n²) no pior caso, quando o pivô escolhido divide o vetor de forma muito desequilibrada."},
+        "E": {"texto": "Merge sort", "justificativa": "A alternativa está correta porque o merge sort sempre divide o vetor ao meio e intercala as metades em tempo linear, o que dá O(n log n) em qualquer caso, inclusive no pior."}
+      }
+    },
+    {
+      "numero": 4,
+      "enunciado": "Em uma árvore binária de busca, qual percurso visita as chaves em ordem crescente?",
+      "correta": "A",
+      "alternativas": {
+        "A": {"texto": "Em ordem (subárvore esquerda, raiz, subárvore direita)", "justificativa": "A alternativa está correta porque, na árvore binária de busca, as chaves menores ficam à esquerda e as maiores à direita; visitar esquerda, raiz e direita produz, portanto, as chaves em ordem crescente."},
+        "B": {"texto": "Pré-ordem (raiz, subárvore esquerda, subárvore direita)", "justificativa": "A alternativa está errada porque a pré-ordem visita a raiz antes das subárvores, então a raiz aparece antes das chaves menores que ela."},
+        "C": {"texto": "Pós-ordem (subárvore esquerda, subárvore direita, raiz)", "justificativa": "A alternativa está errada porque a pós-ordem visita a raiz só depois das duas subárvores, então a raiz aparece depois das chaves maiores que ela."},
+        "D": {"texto": "Em largura (nível por nível)", "justificativa": "A alternativa está errada porque o percurso em largura segue os níveis da árvore, de cima para baixo, e não a ordem das chaves."},
+        "E": {"texto": "Em ordem reversa (subárvore direita, raiz, subárvore esquerda)", "justificativa": "A alternativa está errada porque visitar primeiro a subárvore direita produz as chaves em ordem decrescente, e não crescente."}
+      }
+    },
+    {
+      "numero": 5,
+      "enunciado": "Qual é o valor decimal do número binário 101101?",
+      "correta": "E",
+      "alternativas": {
+        "A": {"texto": "37", "justificativa": "A alternativa está errada porque 37 em binário é 100101; o número 101101 tem também o bit de valor 8 ligado (32 + 8 + 4 + 1)."},
+        "B": {"texto": "41", "justificativa": "A alternativa está errada porque 41 em binário é 101001; falta somar o bit de valor 4, que também está ligado em 101101."},
+        "C": {"texto": "43", "justificativa": "A alternativa está errada porque 43 em binário é 101011; os bits ligados em 101101 são os de valor 32, 8, 4 e 1, e não 32, 8, 2 e 1."},
+        "D": {"texto": "44", "justificativa": "A alternativa está errada porque 44 em binário é 101100; esse valor ignora o bit menos significativo, que está ligado em 101101."},
+        "E": {"texto": "45", "justificativa": "A alternativa está correta porque 101101 tem ligados os bits de valor 32, 8, 4 e 1, e 32 + 8 + 4 + 1 = 45."}
+      }
+    },
+    {
+      "numero": 6,
+      "enunciado": "Em uma tabela hash com tratamento de colisões por encadeamento separado, o que acontece quando duas chaves diferentes são mapeadas para o mesmo índice?",
+      "correta": "E",
+      "alternativas": {
+        "A": {"texto": "A segunda chave é descartada.", "justificativa": "A alternativa está errada porque descartar a chave perderia dados; o tratamento de colisões existe justamente para armazenar as duas chaves."},
+        "B": {"texto": "A tabela é redimensionada imediatamente.", "justificativa": "A alternativa está errada porque o redimensionamento depende do fator de carga da tabela, e não de uma colisão isolada; colisões são normais e tratadas sem redimensionar."},
+        "C": {"texto": "A primeira chave é sobrescrita pela segunda.", "justificativa": "A alternativa está errada porque sobrescrever a primeira chave faria a tabela perder um elemento já inserido."},
+        "D": {"texto": "Procura-se a próxima posição livre do vetor.", "justificativa": "A alternativa está errada porque procurar outra posição livre é a estratégia de endereçamento aberto (por exemplo, sondagem linear), e não de encadeamento separado."},
+        "E": {"texto": "As duas chaves ficam armazenadas em uma lista ligada associada àquele índice.", "justificativa": "A alternativa está correta porque, no encadeamento separado, cada posição da tabela guarda uma lista com todos os elementos mapeados para ela, e as chaves que colidem convivem nessa lista."}
+      }
+    },
+    {
+      "numero": 7,
+      "enunciado": "Qual é a complexidade de tempo para acessar o i-ésimo elemento de uma lista simplesmente encadeada, sem nenhuma estrutura auxiliar de índice?",
+      "correta": "B",
+      "alternativas": {
+        "A": {"texto": "O(1)", "justificativa": "A alternativa está errada porque o acesso em tempo constante por posição é característica do vetor (array), em que o endereço do elemento é calculado diretamente."},
+        "B": {"texto": "O(n)", "justificativa": "A alternativa está correta porque, na lista encadeada, só se chega ao i-ésimo nó seguindo os ponteiros a partir do primeiro, o que no pior caso exige percorrer os n nós."},
+        "C": {"texto": "O(log n)", "justificativa": "A alternativa está errada porque O(log n) exigiria uma estrutura que permitisse descartar metade dos elementos a cada passo, como uma árvore balanceada, o que a lista encadeada não oferece."},
+        "D": {"texto": "O(n log n)", "justificativa": "A alternativa está errada porque basta uma única passagem pelos nós para chegar a qualquer posição; não há nenhuma etapa que multiplique esse custo por log n."},
+        "E": {"texto": "O(n²)", "justificativa": "A alternativa está errada porque cada nó é visitado no máximo uma vez para chegar à posição i; não há laço aninhado sobre os elementos."}
+      }
+    },
+    {
+      "numero": 8,
+      "enunciado": "Qual algoritmo encontra os caminhos mínimos de um vértice de origem para todos os demais vértices em um grafo com pesos não negativos nas arestas?",
+      "correta": "D",
+      "alternativas": {
+        "A": {"texto": "Busca em profundidade (DFS)", "justificativa": "A alternativa está errada porque a busca em profundidade explora o grafo seguindo um caminho até o fim antes de voltar, sem considerar os pesos, e não garante encontrar caminhos mínimos."},
+        "B": {"texto": "Algoritmo de Kruskal", "justificativa": "A alternativa está errada porque o algoritmo de Kruskal encontra uma árvore geradora mínima, que minimiza o peso total das arestas da árvore, e não a distância de uma origem a cada vértice."},
+        "C": {"texto": "Algoritmo de Prim", "justificativa": "A alternativa está errada porque o algoritmo de Prim também encontra uma árvore geradora mínima, e não os caminhos mínimos a partir de uma origem."},
+        "D": {"texto": "Algoritmo de Dijkstra", "justificativa": "A alternativa está correta porque o algoritmo de Dijkstra calcula as menores distâncias de uma origem a todos os vértices, desde que os pesos das arestas sejam não negativos."},
+        "E": {"texto": "Ordenação topológica", "justificativa": "A alternativa está errada porque a ordenação topológica apenas ordena os vértices de um grafo acíclico dirigido respeitando as arestas; sozinha, ela não calcula distâncias."}
+      }
+    },
+    {
+      "numero": 9,
+      "enunciado": "Qual valor é escrito pelo pseudocódigo a seguir? soma ← 0; para i de 1 até 4 faça soma ← soma + i × i; escreva(soma)",
+      "correta": "C",
+      "alternativas": {
+        "A": {"texto": "10", "justificativa": "A alternativa está errada porque 10 é a soma 1 + 2 + 3 + 4; o laço soma os quadrados de i, e não os próprios valores."},
+        "B": {"texto": "16", "justificativa": "A alternativa está errada porque 16 é apenas o quadrado do último valor de i; a variável soma acumula os quadrados de todas as iterações."},
+        "C": {"texto": "30", "justificativa": "A alternativa está correta porque o laço acumula 1 + 4 + 9 + 16, que dá 30."},
+        "D": {"texto": "14", "justificativa": "A alternativa está errada porque 14 é 1 + 4 + 9, o que deixa de fora a última iteração (i = 4); o laço vai de 1 até 4, inclusive."},
+        "E": {"texto": "100", "justificativa": "A alternativa está errada porque 100 é o quadrado da soma, (1 + 2 + 3 + 4)²; o laço soma os quadrados, e não eleva a soma ao quadrado."}
+      }
+    },
+    {
+      "numero": 10,
+      "enunciado": "Qual estrutura de dados é usada para controlar a ordem de visita dos vértices na busca em largura (BFS) em um grafo?",
+      "correta": "A",
+      "alternativas": {
+        "A": {"texto": "Fila", "justificativa": "A alternativa está correta porque a busca em largura visita os vértices na ordem em que foram descobertos, nível por nível, o que é garantido pela política FIFO da fila."},
+        "B": {"texto": "Pilha", "justificativa": "A alternativa está errada porque a pilha, com política LIFO, leva a explorar primeiro o vértice descoberto mais recentemente, o que corresponde à busca em profundidade."},
+        "C": {"texto": "Árvore AVL", "justificativa": "A alternativa está errada porque a árvore AVL serve para manter chaves ordenadas com busca eficiente, e não para controlar a ordem de visita de uma busca em grafo."},
+        "D": {"texto": "Tabela hash", "justificativa": "A alternativa está errada porque a tabela hash pode ser usada para marcar os vértices já visitados, mas não determina a ordem em que eles são visitados."},
+        "E": {"texto": "Heap de mínimo", "justificativa": "A alternativa está errada porque o heap de mínimo ordena os vértices por prioridade, como no algoritmo de Dijkstra, e não pela ordem de descoberta."}
+      }
+    }
+  ]
+}

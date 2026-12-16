@@ -30,7 +30,10 @@ class FixturesSyncTest {
             "leitura_v2.template.txt", MAIN_RESOURCES.resolve("prompts/leitura_v2.template.txt"),
             "feedback_v1.template.txt", MAIN_RESOURCES.resolve("prompts/feedback_v1.template.txt"),
             "esquema_leitura.json", MAIN_RESOURCES.resolve("schemas/esquema_leitura.json"),
-            "esquema_feedback.json", MAIN_RESOURCES.resolve("schemas/esquema_feedback.json"));
+            "esquema_feedback.json", MAIN_RESOURCES.resolve("schemas/esquema_feedback.json"),
+            "layout_1.2.json", MAIN_RESOURCES.resolve("fixtures/layout_1.2.json"),
+            "folha_respostas_layout_1.2.pdf", MAIN_RESOURCES.resolve("fixtures/folha_respostas_layout_1.2.pdf"),
+            "avaliacao_ficticia_v1.json", MAIN_RESOURCES.resolve("fixtures/avaliacao_ficticia_v1.json"));
 
     @Test
     void mainResourcesPromptsAndSchemasAreIdenticalToSpecsFixtures() throws IOException {
