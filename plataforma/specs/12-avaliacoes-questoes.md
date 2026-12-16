@@ -30,3 +30,12 @@ Questões com número de alternativas diferente; imagens no enunciado; banco de 
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- Migração `V2__assessments_questions_and_vlm_calls.sql` adiciona `vlm_call`, `assessment`, `question` e `question_option` com restrições de integridade para o layout `1.2` (`number` 1–10, `letter`/`correct_option` `A`–`E`, `justification_status` `DRAFT_LLM`|`APPROVED`).
+- `LayoutSpec` carrega `fixtures/layout_1.2.json` como fonte única do número de questões (10), alternativas (`A`–`E`), dígitos de RA (7) e variáveis do prompt de leitura; `AssessmentService` pré-cria a estrutura 10×5 e bloqueia criação/edição fora do layout (`CA-12.1`).
+- `AssessmentCompletenessValidator` gera a lista detalhada `missingItems` em português exibida no editor e retornada no `ProblemDetail` (`409 ASSESSMENT_NOT_READY`) ao tentar marcar uma avaliação incompleta como `READY` (`CA-12.2`). Edições manuais de justificativas ou mudança de alternativa correta exigem aprovação explícita (`POST /api/assessments/{id}/questions/{n}/approve-justifications`).
+- Geração de rascunho por LLM (`POST /api/assessments/{id}/questions/{n}/draft-justifications`) renderiza `prompts/justificativas_v1.txt`, valida contra `schemas/esquema_justificativas.json` e grava `VlmCall` em transação independente (`REQUIRES_NEW`) tanto em sucesso (`DRAFT_LLM`, `CA-12.3`) quanto em falhas/JSON inválido (`CA-12.4`, preservando justificativas anteriores).
+- `ClassroomAssessmentAdapter` conecta o módulo `assessment` à porta `ClassroomAssessmentPort` da Spec 11 (bloqueando exclusão de turmas com avaliações); `AssessmentSheetPort` prepara o bloqueio `READY → DRAFT` quando houver folhas enviadas na Spec 13.
+- O perfil `seed` (`SeedBootstrap` + `AssessmentSeedService`) cria idempotentemente o professor/turma de demonstração e carrega `fixtures/avaliacao_ficticia_v1.json` como `READY` com gabarito `C E E A E E B D C A` e 50 justificativas `APPROVED` (`CA-12.5`).
+- `GET /api/answer-sheet-template.pdf` serve `fixtures/folha_respostas_layout_1.2.pdf` byte a byte para usuários autenticados (`CA-12.6`), sincronizado com `specs/fixtures/` e verificado por `FixturesSyncTest`.
