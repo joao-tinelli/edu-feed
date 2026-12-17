@@ -36,3 +36,11 @@ Motivos: `em branco`, `mais de uma alternativa marcada`, `marcação ilegível`.
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- Migração `V5__question_feedback.sql` cria `question_feedback` (única por `(answer_sheet_id, question_number)`, `source` `LLM`|`TEACHER`, `stale`, `vlm_call_id`, `tone`) e adiciona `feedback_attempts` e `feedback_next_attempt_at` (com índice parcial) em `answer_sheet` para retentativa em segundo plano.
+- `DeterministicFeedbackBuilder` monta em tempo de exibição o bloco determinístico por questão, rotulando `"Correta"` exclusivamente na alternativa oficial (`CA-15.1`).
+- `FeedbackPromptRenderer` renderiza `prompts/feedback_v1.template.txt` byte a byte idêntico ao experimento (`CA-15.2`, verificado contra `prompt_feedback_v1_exemplo.rendered.txt` e SHA-256 de `hashes.json`).
+- `FeedbackVlmOutputParser` implementa o extrator tolerante (normaliza apenas estrutura: array sem envelope `feedbacks` e chave `text` → `texto`, nunca valores) e valida contra `schemas/esquema_feedback.json` e questões `1..10` sem repetição (`CA-15.7`).
+- `FeedbackCoherenceChecker` replica as regras e expressões regulares de `edufeed/coerencia.py` (`marcada`/`correta`/`resultado`, letras citadas permitidas e consistência de afirmação de acerto/erro); itens incoerentes têm o parágrafo gravado, mas recebem `ReviewFlag` `FEEDBACK_PENDING` na questão (`CA-15.4`, `CA-15.5`).
+- `SheetFeedbackService` + `SimulatedVlmProvider` (`CA-15.3`): executa até 2 novas tentativas imediatas em JSON inválido registrando cada tentativa em `vlm_call` (`CA-15.8`); em falha persistente ou indisponibilidade (`503`/`429`/rede), mantém a folha em `AWAITING_REVIEW` com `FEEDBACK_PENDING` e agenda nova tentativa em segundo plano processada por `SheetQueueWorker`; marca `QuestionFeedback.stale = true` ao alterar marcação e preserva parágrafos `TEACHER` na regeneração (`CA-15.6`).

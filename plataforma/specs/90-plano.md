@@ -23,7 +23,7 @@ Sem spec própria; critérios aqui:
 | M2 | 12 — Avaliações, questões e justificativas | RF07, RF08, RNF09 | M | concluída (16/12/2026) |
 | M3 | 13 — Envio, fila e cliente VLM | RF03, RF04, RF05, RF09, RNF02, RNF03, RNF10 | M | concluída (17/12/2026) |
 | M3 | 14 — Leitura, nota e sinais | RF10, RF11, RF13, RNF01 | M | concluída (17/12/2026) |
-| M4 | 15 — Feedback | RF12 | M | pendente |
+| M4 | 15 — Feedback | RF12 | M | concluída (17/12/2026) |
 | M4 | 16 — Revisão e publicação | RF14, RF15, RNF06 | M | pendente |
 | M5 | 17 — Painel do professor | RF16, RF17 | M | pendente |
 | M5 | 18 — Resultados do aluno | RF26 | M | pendente |
