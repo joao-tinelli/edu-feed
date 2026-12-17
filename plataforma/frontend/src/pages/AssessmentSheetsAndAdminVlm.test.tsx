@@ -42,6 +42,25 @@ describe('Telas de envio/fila de folhas e auditoria VLM (Spec 13)', () => {
 
     const sheets: AnswerSheetSummaryDto[] = [
       {
+        id: 500,
+        assessmentId: 77,
+        batchId: 10,
+        originalFilename: 'G002_ruim.jpg',
+        imageKey: 'c'.repeat(64),
+        status: 'AWAITING_REVIEW',
+        attempts: 1,
+        nextAttemptAt: '2026-12-16T12:00:00Z',
+        lastError: null,
+        studentId: 20,
+        studentName: 'Maria Souza',
+        studentRa: '9020139',
+        raRead: '9020139',
+        jsonValid: true,
+        score: 8,
+        flagCount: 2,
+        createdAt: '2026-12-16T12:00:00Z',
+      },
+      {
         id: 501,
         assessmentId: 77,
         batchId: 10,
@@ -141,6 +160,8 @@ describe('Telas de envio/fila de folhas e auditoria VLM (Spec 13)', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('folha_erro400.jpg')).toBeInTheDocument();
     expect(screen.getByText('Erro de configuração (HTTP 400).')).toBeInTheDocument();
+    expect(screen.getByText('8 / 10')).toBeInTheDocument();
+    expect(screen.getByText('2 sinal(is)')).toBeInTheDocument();
 
     // Seleciona e envia arquivos em lote (válido + inválido + duplicado)
     const fileInput = screen.getByLabelText(MENSAGENS.folhas.campoArquivos);

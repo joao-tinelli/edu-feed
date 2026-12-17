@@ -415,6 +415,8 @@ export function AssessmentSheetsPage() {
                 <TableCell>{MENSAGENS.folhas.colunas.arquivo}</TableCell>
                 <TableCell>{MENSAGENS.folhas.colunas.raLido}</TableCell>
                 <TableCell>{MENSAGENS.folhas.colunas.aluno}</TableCell>
+                <TableCell align="right">{MENSAGENS.folhas.colunas.nota}</TableCell>
+                <TableCell align="right">{MENSAGENS.folhas.colunas.sinais}</TableCell>
                 <TableCell>{MENSAGENS.folhas.colunas.status}</TableCell>
                 <TableCell align="right">{MENSAGENS.folhas.colunas.tentativas}</TableCell>
                 <TableCell>{MENSAGENS.folhas.colunas.detalhe}</TableCell>
@@ -432,6 +434,23 @@ export function AssessmentSheetsPage() {
                     {sheet.studentName
                       ? `${sheet.studentName} (${sheet.studentRa})`
                       : MENSAGENS.folhas.semAlunoAssociado}
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: sheet.score !== null ? 600 : 400 }}>
+                    {sheet.score !== null
+                      ? MENSAGENS.folhas.notaFormato(sheet.score)
+                      : MENSAGENS.folhas.semNota}
+                  </TableCell>
+                  <TableCell align="right">
+                    {sheet.flagCount > 0 ? (
+                      <Chip
+                        size="small"
+                        color="warning"
+                        variant="outlined"
+                        label={MENSAGENS.folhas.sinaisContagem(sheet.flagCount)}
+                      />
+                    ) : (
+                      MENSAGENS.folhas.semSinais
+                    )}
                   </TableCell>
                   <TableCell>
                     <Chip
