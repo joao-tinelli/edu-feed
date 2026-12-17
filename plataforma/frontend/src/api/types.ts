@@ -10,6 +10,22 @@ export type JustificationStatus = 'DRAFT_LLM' | 'APPROVED';
 
 export type OptionLetter = 'A' | 'B' | 'C' | 'D' | 'E';
 
+export type Mark = OptionLetter | 'BLANK' | 'MULTIPLE' | 'ILLEGIBLE';
+
+export type AnswerSource = 'VLM' | 'TEACHER';
+
+export type FeedbackSource = 'LLM' | 'TEACHER';
+
+export type ReviewFlagType =
+  | 'RA_INVALID'
+  | 'RA_NOT_FOUND'
+  | 'RA_DUPLICATE'
+  | 'MULTIPLE'
+  | 'ILLEGIBLE'
+  | 'JSON_INVALID'
+  | 'LOW_CONFIDENCE'
+  | 'FEEDBACK_PENDING';
+
 export type AnswerSheetStatus =
   | 'QUEUED'
   | 'PROCESSING'
@@ -239,7 +255,113 @@ export interface AnswerSheetSummaryDto {
   jsonValid: boolean | null;
   score: number | null;
   flagCount: number;
+  unresolvedFlagTypes?: ReviewFlagType[];
+  minConfidence?: number | null;
+  reviewedAt?: string | null;
+  publishedAt?: string | null;
   createdAt: string;
+}
+
+export interface ReviewFlagDto {
+  id: number;
+  type: ReviewFlagType;
+  questionNumber: number | null;
+  resolved: boolean;
+}
+
+export interface SheetReadingDto {
+  id: number;
+  vlmCallId: number;
+  jsonValid: boolean;
+  raRead: string | null;
+  raFormatValid: boolean;
+  raConfidence: number | null;
+  createdAt: string;
+}
+
+export interface QuestionFeedbackDto {
+  paragraph: string;
+  source: FeedbackSource;
+  stale: boolean;
+  vlmCallId: number | null;
+  updatedAt: string;
+}
+
+export interface SheetQuestionReviewDto {
+  questionNumber: number;
+  statement: string;
+  correctOption: OptionLetter;
+  readingMark: Mark | null;
+  readingConfidence: number | null;
+  currentMark: Mark;
+  answerSource: AnswerSource;
+  correct: boolean;
+  deterministicBlock: string;
+  feedback: QuestionFeedbackDto | null;
+  flags: ReviewFlagDto[];
+}
+
+export interface AnswerSheetDetailDto {
+  id: number;
+  assessmentId: number;
+  assessmentTitle: string;
+  classroomId: number;
+  classroomName: string;
+  classroomTerm: string;
+  originalFilename: string;
+  imageMime: string;
+  status: AnswerSheetStatus;
+  attempts: number;
+  lastError: string | null;
+  studentId: number | null;
+  studentName: string | null;
+  studentRa: string | null;
+  raFinal: string | null;
+  score: number | null;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  reading: SheetReadingDto | null;
+  sheetFlags: ReviewFlagDto[];
+  questions: SheetQuestionReviewDto[];
+  canMarkReviewed: boolean;
+  reviewBlockers: string[];
+  previousSheetId: number | null;
+  nextSheetId: number | null;
+  nextPendingSheetId: number | null;
+}
+
+export interface QuestionMarkInput {
+  questionNumber: number;
+  mark: Mark;
+}
+
+export interface UpdateSheetAnswersRequest {
+  studentId?: number | null;
+  answers?: QuestionMarkInput[];
+}
+
+export interface UpdateQuestionFeedbackRequest {
+  paragraph: string;
+}
+
+export interface PublishSheetsRequest {
+  sheetIds?: number[];
+}
+
+export interface SkippedPublishSheetDto {
+  sheetId: number;
+  originalFilename: string;
+  status: AnswerSheetStatus;
+  reason: string;
+}
+
+export interface PublishSheetsResultDto {
+  publishedCount: number;
+  skippedCount: number;
+  publishedSheetIds: number[];
+  skipped: SkippedPublishSheetDto[];
 }
 
 export interface UploadRejectedFileDto {

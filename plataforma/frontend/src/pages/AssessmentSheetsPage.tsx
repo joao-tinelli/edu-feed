@@ -21,12 +21,19 @@ import {
   Typography,
 } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import type { AnswerSheetStatus, UploadBatchResultDto } from '../api/types';
+import type {
+  AnswerSheetStatus,
+  PublishSheetsResultDto,
+  ReviewFlagType,
+  UploadBatchResultDto,
+} from '../api/types';
 import { useAssessmentDetailQuery } from '../features/assessment/useAssessments';
 import {
   hasActiveQueueSheets,
   useAssessmentSheetsQuery,
+  usePublishAssessmentSheetsMutation,
   useReprocessSheetMutation,
+  useUnpublishSheetMutation,
   useUploadAnswerSheetsMutation,
 } from '../features/sheet/useSheets';
 import { MENSAGENS } from '../utils/mensagens';
@@ -39,6 +46,17 @@ const ALL_STATUSES: AnswerSheetStatus[] = [
   'AWAITING_REVIEW',
   'REVIEWED',
   'PUBLISHED',
+];
+
+const ALL_FLAG_TYPES: ReviewFlagType[] = [
+  'RA_INVALID',
+  'RA_NOT_FOUND',
+  'RA_DUPLICATE',
+  'JSON_INVALID',
+  'MULTIPLE',
+  'ILLEGIBLE',
+  'LOW_CONFIDENCE',
+  'FEEDBACK_PENDING',
 ];
 
 function sheetStatusColor(
@@ -69,13 +87,18 @@ export function AssessmentSheetsPage() {
   const sheetsQuery = useAssessmentSheetsQuery(assessmentId);
   const uploadMutation = useUploadAnswerSheetsMutation(assessmentId);
   const reprocessMutation = useReprocessSheetMutation(assessmentId);
+  const publishMutation = usePublishAssessmentSheetsMutation(assessmentId);
+  const unpublishMutation = useUnpublishSheetMutation(assessmentId);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [lastUploadResult, setLastUploadResult] = useState<UploadBatchResultDto | null>(null);
+  const [lastPublishResult, setLastPublishResult] = useState<PublishSheetsResultDto | null>(null);
   const [statusFilter, setStatusFilter] = useState<AnswerSheetStatus | 'ALL'>('ALL');
+  const [flagFilter, setFlagFilter] = useState<ReviewFlagType | 'ALL'>('ALL');
   const [reprocessingId, setReprocessingId] = useState<number | null>(null);
+  const [unpublishingId, setUnpublishingId] = useState<number | null>(null);
 
   const allSheets = useMemo(() => sheetsQuery.data ?? [], [sheetsQuery.data]);
   const isPolling = useMemo(() => hasActiveQueueSheets(allSheets), [allSheets]);
@@ -96,10 +119,27 @@ export function AssessmentSheetsPage() {
     return counts;
   }, [allSheets]);
 
+  const pendingCount =
+    countsByStatus.QUEUED +
+    countsByStatus.PROCESSING +
+    countsByStatus.UNAVAILABLE +
+    countsByStatus.FAILED +
+    countsByStatus.AWAITING_REVIEW;
+
   const visibleSheets = useMemo(() => {
-    if (statusFilter === 'ALL') return allSheets;
-    return allSheets.filter((s) => s.status === statusFilter);
-  }, [allSheets, statusFilter]);
+    return allSheets.filter((s) => {
+      if (statusFilter !== 'ALL' && s.status !== statusFilter) {
+        return false;
+      }
+      if (flagFilter !== 'ALL') {
+        const types = s.unresolvedFlagTypes ?? [];
+        if (!types.includes(flagFilter)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [allSheets, statusFilter, flagFilter]);
 
   const handleFilesAdded = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -130,6 +170,19 @@ export function AssessmentSheetsPage() {
     setReprocessingId(sheetId);
     reprocessMutation.mutate(sheetId, {
       onSettled: () => setReprocessingId(null),
+    });
+  };
+
+  const handlePublishReviewed = () => {
+    publishMutation.mutate(undefined, {
+      onSuccess: (res) => setLastPublishResult(res),
+    });
+  };
+
+  const handleUnpublish = (sheetId: number) => {
+    setUnpublishingId(sheetId);
+    unpublishMutation.mutate(sheetId, {
+      onSettled: () => setUnpublishingId(null),
     });
   };
 
@@ -332,9 +385,102 @@ export function AssessmentSheetsPage() {
         </Paper>
       )}
 
+      {allSheets.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <Stack spacing={1.5}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 1.5,
+              }}
+            >
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                  {MENSAGENS.folhas.publicacao.titulo}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {MENSAGENS.folhas.publicacao.orientacao}
+                </Typography>
+              </Box>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Chip
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  label={MENSAGENS.folhas.publicacao.resumoRevisadas(countsByStatus.REVIEWED)}
+                />
+                <Chip
+                  size="small"
+                  color="warning"
+                  variant="outlined"
+                  label={MENSAGENS.folhas.publicacao.resumoPendentes(pendingCount)}
+                />
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={MENSAGENS.folhas.publicacao.resumoPublicadas(countsByStatus.PUBLISHED)}
+                />
+                <Button
+                  variant="contained"
+                  color="success"
+                  disabled={countsByStatus.REVIEWED === 0 || publishMutation.isPending}
+                  onClick={handlePublishReviewed}
+                >
+                  {publishMutation.isPending
+                    ? MENSAGENS.folhas.publicacao.publicando
+                    : MENSAGENS.folhas.publicacao.botaoPublicarRevisadas}
+                </Button>
+              </Box>
+            </Box>
+
+            {publishMutation.error && (
+              <Alert severity="error" role="alert">
+                {publishMutation.error.message}
+              </Alert>
+            )}
+
+            {lastPublishResult && (
+              <Alert
+                severity={lastPublishResult.skippedCount > 0 ? 'info' : 'success'}
+                role="status"
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  {MENSAGENS.folhas.publicacao.sucessoResumo(
+                    lastPublishResult.publishedCount,
+                    lastPublishResult.skippedCount,
+                  )}
+                </Typography>
+                {lastPublishResult.skipped.length > 0 && (
+                  <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+                    {lastPublishResult.skipped.map((sk) => (
+                      <li key={sk.sheetId}>
+                        <Typography variant="body2">
+                          <strong>{sk.originalFilename}</strong>: {sk.reason}
+                        </Typography>
+                      </li>
+                    ))}
+                  </Box>
+                )}
+              </Alert>
+            )}
+          </Stack>
+        </Paper>
+      )}
+
       {reprocessMutation.error && (
         <Alert severity="error" role="alert">
           {reprocessMutation.error.message}
+        </Alert>
+      )}
+
+      {unpublishMutation.error && (
+        <Alert severity="error" role="alert">
+          {unpublishMutation.error.message}
         </Alert>
       )}
 
@@ -362,26 +508,49 @@ export function AssessmentSheetsPage() {
               ))}
             </Box>
 
-            <FormControl size="small" sx={{ minWidth: 210 }}>
-              <InputLabel id="sheet-status-filter-label">
-                {MENSAGENS.folhas.filtroStatusRotulo}
-              </InputLabel>
-              <Select
-                labelId="sheet-status-filter-label"
-                label={MENSAGENS.folhas.filtroStatusRotulo}
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as AnswerSheetStatus | 'ALL')
-                }
-              >
-                <MenuItem value="ALL">{MENSAGENS.folhas.filtroTodos}</MenuItem>
-                {ALL_STATUSES.map((st) => (
-                  <MenuItem key={st} value={st}>
-                    {MENSAGENS.folhas.status[st]}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+              <FormControl size="small" sx={{ minWidth: 200 }}>
+                <InputLabel id="sheet-status-filter-label">
+                  {MENSAGENS.folhas.filtroStatusRotulo}
+                </InputLabel>
+                <Select
+                  labelId="sheet-status-filter-label"
+                  label={MENSAGENS.folhas.filtroStatusRotulo}
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as AnswerSheetStatus | 'ALL')
+                  }
+                >
+                  <MenuItem value="ALL">{MENSAGENS.folhas.filtroTodos}</MenuItem>
+                  {ALL_STATUSES.map((st) => (
+                    <MenuItem key={st} value={st}>
+                      {MENSAGENS.folhas.status[st]}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <FormControl size="small" sx={{ minWidth: 200 }}>
+                <InputLabel id="sheet-flag-filter-label">
+                  {MENSAGENS.folhas.filtroSinalRotulo}
+                </InputLabel>
+                <Select
+                  labelId="sheet-flag-filter-label"
+                  label={MENSAGENS.folhas.filtroSinalRotulo}
+                  value={flagFilter}
+                  onChange={(e) =>
+                    setFlagFilter(e.target.value as ReviewFlagType | 'ALL')
+                  }
+                >
+                  <MenuItem value="ALL">{MENSAGENS.folhas.filtroTodosSinais}</MenuItem>
+                  {ALL_FLAG_TYPES.map((ft) => (
+                    <MenuItem key={ft} value={ft}>
+                      {MENSAGENS.folhas.sinaisTipos[ft]}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
           </Box>
 
           {isPolling && (
@@ -424,59 +593,122 @@ export function AssessmentSheetsPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {visibleSheets.map((sheet) => (
-                <TableRow key={sheet.id}>
-                  <TableCell sx={{ fontWeight: 600 }}>{sheet.originalFilename}</TableCell>
-                  <TableCell sx={{ fontFamily: 'monospace' }}>
-                    {sheet.raRead ?? MENSAGENS.folhas.semRaLido}
-                  </TableCell>
-                  <TableCell>
-                    {sheet.studentName
-                      ? `${sheet.studentName} (${sheet.studentRa})`
-                      : MENSAGENS.folhas.semAlunoAssociado}
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: sheet.score !== null ? 600 : 400 }}>
-                    {sheet.score !== null
-                      ? MENSAGENS.folhas.notaFormato(sheet.score)
-                      : MENSAGENS.folhas.semNota}
-                  </TableCell>
-                  <TableCell align="right">
-                    {sheet.flagCount > 0 ? (
-                      <Chip
-                        size="small"
-                        color="warning"
-                        variant="outlined"
-                        label={MENSAGENS.folhas.sinaisContagem(sheet.flagCount)}
-                      />
-                    ) : (
-                      MENSAGENS.folhas.semSinais
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      size="small"
-                      color={sheetStatusColor(sheet.status)}
-                      label={MENSAGENS.folhas.status[sheet.status]}
-                    />
-                  </TableCell>
-                  <TableCell align="right">{sheet.attempts}</TableCell>
-                  <TableCell>{sheet.lastError ?? '—'}</TableCell>
-                  <TableCell align="right">
-                    {sheet.status === 'FAILED' && (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        disabled={reprocessMutation.isPending}
-                        onClick={() => handleReprocess(sheet.id)}
+              {visibleSheets.map((sheet) => {
+                const canOpenReview =
+                  sheet.status === 'AWAITING_REVIEW' ||
+                  sheet.status === 'REVIEWED' ||
+                  sheet.status === 'PUBLISHED';
+
+                return (
+                  <TableRow key={sheet.id}>
+                    <TableCell sx={{ fontWeight: 600 }}>{sheet.originalFilename}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>
+                      {sheet.raRead ?? MENSAGENS.folhas.semRaLido}
+                    </TableCell>
+                    <TableCell>
+                      {sheet.studentName
+                        ? `${sheet.studentName} (${sheet.studentRa})`
+                        : MENSAGENS.folhas.semAlunoAssociado}
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontWeight: sheet.score !== null ? 600 : 400 }}
+                    >
+                      {sheet.score !== null
+                        ? MENSAGENS.folhas.notaFormato(sheet.score)
+                        : MENSAGENS.folhas.semNota}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Stack
+                        spacing={0.5}
+                        sx={{ alignItems: 'flex-end' }}
                       >
-                        {reprocessingId === sheet.id
-                          ? MENSAGENS.folhas.reprocessando
-                          : MENSAGENS.folhas.botaoReprocessar}
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
+                        {sheet.flagCount > 0 ? (
+                          <Chip
+                            size="small"
+                            color="warning"
+                            variant="outlined"
+                            label={MENSAGENS.folhas.sinaisContagem(sheet.flagCount)}
+                          />
+                        ) : (
+                          <Typography variant="body2">{MENSAGENS.folhas.semSinais}</Typography>
+                        )}
+                        {sheet.unresolvedFlagTypes && sheet.unresolvedFlagTypes.length > 0 && (
+                          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            {sheet.unresolvedFlagTypes.map((ft) => (
+                              <Chip
+                                key={ft}
+                                size="small"
+                                color="warning"
+                                label={MENSAGENS.folhas.sinaisTipos[ft]}
+                              />
+                            ))}
+                          </Box>
+                        )}
+                      </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                        <Chip
+                          size="small"
+                          color={sheetStatusColor(sheet.status)}
+                          label={MENSAGENS.folhas.status[sheet.status]}
+                        />
+                        {sheet.minConfidence != null && (
+                          <Typography variant="caption" color="text.secondary">
+                            {MENSAGENS.folhas.confiancaMinima(
+                              Math.round(sheet.minConfidence * 100),
+                            )}
+                          </Typography>
+                        )}
+                      </Stack>
+                    </TableCell>
+                    <TableCell align="right">{sheet.attempts}</TableCell>
+                    <TableCell>{sheet.lastError ?? '—'}</TableCell>
+                    <TableCell align="right">
+                      <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                        {canOpenReview && (
+                          <Button
+                            component={RouterLink}
+                            to={`/professor/folhas/${sheet.id}/revisao`}
+                            size="small"
+                            variant={sheet.status === 'AWAITING_REVIEW' ? 'contained' : 'outlined'}
+                          >
+                            {sheet.status === 'AWAITING_REVIEW'
+                              ? MENSAGENS.folhas.botaoRevisar
+                              : MENSAGENS.folhas.botaoVerRevisao}
+                          </Button>
+                        )}
+                        {sheet.status === 'PUBLISHED' && (
+                          <Button
+                            size="small"
+                            color="warning"
+                            variant="outlined"
+                            disabled={unpublishMutation.isPending}
+                            onClick={() => handleUnpublish(sheet.id)}
+                          >
+                            {unpublishingId === sheet.id
+                              ? MENSAGENS.folhas.despublicando
+                              : MENSAGENS.folhas.botaoDespublicar}
+                          </Button>
+                        )}
+                        {sheet.status === 'FAILED' && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            disabled={reprocessMutation.isPending}
+                            onClick={() => handleReprocess(sheet.id)}
+                          >
+                            {reprocessingId === sheet.id
+                              ? MENSAGENS.folhas.reprocessando
+                              : MENSAGENS.folhas.botaoReprocessar}
+                          </Button>
+                        )}
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>

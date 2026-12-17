@@ -11,6 +11,7 @@ import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { SheetReviewPage } from '../pages/SheetReviewPage';
 import { StudentHomePage } from '../pages/StudentHomePage';
 import { TeacherClassroomsPage } from '../pages/TeacherClassroomsPage';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -84,6 +85,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['TEACHER']}>
               <AssessmentSheetsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/folhas/:sheetId/revisao"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <SheetReviewPage />
             </ProtectedRoute>
           }
         />
