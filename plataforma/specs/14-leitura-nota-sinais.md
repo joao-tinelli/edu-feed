@@ -24,3 +24,10 @@ Transformar a resposta do VLM em leitura estruturada, associar o aluno pelo RA, 
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- Migração `V4__sheet_answers_and_review_flags.sql` cria `sheet_answer` (única por `(answer_sheet_id, question_number)`, `source` `VLM`|`TEACHER`) e `review_flag` (índices únicos parciais para sinais de folha e sinais por questão).
+- `ScoreCalculator` calcula a nota inteira `0–10` comparando `SheetAnswer.mark` (`A`–`E`) com `Question.correctOption`; `BLANK`, `MULTIPLE` e `ILLEGIBLE` valem zero (`CA-14.1`, `CA-14.7`).
+- `ReadingFlagEvaluator` avalia de forma pura os sinais `JSON_INVALID` (`CA-14.5`), `RA_INVALID` (`CA-14.2`, `CA-14.3`), `RA_NOT_FOUND`, `RA_DUPLICATE` (`CA-14.4`), `MULTIPLE`, `ILLEGIBLE` (`CA-14.7`) e `LOW_CONFIDENCE` de folha e por questão usando comparação estrita `< REVIEW_CONFIDENCE_THRESHOLD` (`0,70`, `CA-14.6`).
+- `SheetReadingConsolidationService` implementa `SheetPostReadingHook` (`@Order(10)`): trava a linha de `Assessment` (`FOR UPDATE`) na transação pós-leitura, grava as 10 `SheetAnswer` vigentes (`ILLEGIBLE` quando `json_valid=false`), atualiza `AnswerSheet.score`, gera os `ReviewFlag`s da folha e reconcilia `RA_DUPLICATE` em todas as folhas da avaliação (inclusive em reprocessamento e edição de RA na turma).
+- `SheetUploadService` passa a retornar a contagem real de sinais não resolvidos (`flagCount`) em `AnswerSheetSummaryDto`, e `AssessmentSheetsPage` exibe as colunas de **Nota** e **Sinais**.
