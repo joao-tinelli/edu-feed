@@ -29,3 +29,11 @@ O professor revisa cada folha vendo a foto ao lado da leitura, corrige RA (aluno
 
 ## Dúvidas abertas
 (nenhuma)
+
+## Notas de implementação
+- `ReviewQueuePriorityComparator` ordena `GET /api/assessments/{id}/sheets` por sinais de RA não resolvidos (`RA_INVALID`, `RA_NOT_FOUND`, `RA_DUPLICATE`) → `JSON_INVALID` → número de sinais decrescente → confiança mínima crescente, com suporte a filtros combinados `status` e `flagType`.
+- `SheetReviewService` + `SheetReviewController` expõem `GET /api/sheets/{id}`, `GET /api/sheets/{id}/image`, `PUT /api/sheets/{id}/answers`, `PUT /api/sheets/{id}/feedback/{n}`, `POST /api/sheets/{id}/feedback/regenerate`, `POST /api/sheets/{id}/review`, `POST /api/assessments/{id}/publish` e `POST /api/sheets/{id}/unpublish`, retornando `404` para professor que não seja dono da turma em todos os endpoints (`CA-16.6`).
+- `markReviewed` bloqueia com `409 SHEET_REVIEW_INCOMPLETE` (`missingItems` detalhado em português) folhas sem aluno associado, com sinais de RA ou `FEEDBACK_PENDING` não resolvidos ou com parágrafo de feedback ausente/`stale` (`CA-16.2`); ao concluir a revisão, grava `ra_final` e resolve os demais sinais (`MULTIPLE`, `ILLEGIBLE`, `LOW_CONFIDENCE`, `JSON_INVALID`).
+- `updateAnswers` grava `SheetAnswer` com `source=TEACHER` preservando `Reading` inalterada para auditoria, recalcula a nota em tempo real e marca `QuestionFeedback.stale = true` quando a marcação muda (`CA-16.3`); edições sobre uma folha `REVIEWED` retornam-na automaticamente a `AWAITING_REVIEW`.
+- `publishReviewedSheets` bloqueia com `409` qualquer tentativa de publicar folhas não revisadas (`CA-16.1`), publica apenas folhas `REVIEWED` retornando as ignoradas com motivo, e `unpublishSheet` devolve a folha publicada para `AWAITING_REVIEW`, ocultando-a da consulta de folhas publicadas do aluno (`findPublishedByStudentUserId`, `CA-16.4`).
+- No front-end, `AssessmentSheetsPage` acrescenta o painel de resumo e ação de publicação, filtro por tipo de sinal e despublicação; `SheetReviewPage` (`/professor/folhas/:sheetId/revisao`) exibe visualizador da foto com zoom e arraste, associação de aluno, edição das 10 questões com bloco determinístico recolhível e regeneração/edição de parágrafos, alternando entre layout lado a lado em `≥ 900 px` (`1280 px`) e abas em `< 900 px` (`360 px`, `CA-16.5`).
