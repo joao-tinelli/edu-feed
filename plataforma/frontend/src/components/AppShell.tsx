@@ -38,9 +38,14 @@ export function AppShell({ children }: AppShellProps) {
           </Typography>
 
           {user?.role === 'ADMIN' && (
-            <Button component={RouterLink} to="/admin/convites" color="inherit">
-              {MENSAGENS.navegacao.adminConvites}
-            </Button>
+            <>
+              <Button component={RouterLink} to="/admin/convites" color="inherit">
+                {MENSAGENS.navegacao.adminConvites}
+              </Button>
+              <Button component={RouterLink} to="/admin/chamadas-vlm" color="inherit">
+                {MENSAGENS.navegacao.adminChamadasVlm}
+              </Button>
+            </>
           )}
           {user?.role === 'TEACHER' && (
             <Button component={RouterLink} to="/professor/turmas" color="inherit">

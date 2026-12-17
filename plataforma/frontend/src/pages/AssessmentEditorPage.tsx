@@ -462,6 +462,15 @@ function AssessmentEditorForm({
                 {MENSAGENS.avaliacoes.editor.botaoVoltarRascunho}
               </Button>
             )}
+
+            <Button
+              component={RouterLink}
+              to={`/professor/avaliacoes/${initialAssessment.id}/folhas`}
+              variant="contained"
+              color="secondary"
+            >
+              {MENSAGENS.avaliacoes.abrirFolhas}
+            </Button>
           </Box>
         </Box>
       </Box>

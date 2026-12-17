@@ -10,6 +10,25 @@ export type JustificationStatus = 'DRAFT_LLM' | 'APPROVED';
 
 export type OptionLetter = 'A' | 'B' | 'C' | 'D' | 'E';
 
+export type AnswerSheetStatus =
+  | 'QUEUED'
+  | 'PROCESSING'
+  | 'UNAVAILABLE'
+  | 'FAILED'
+  | 'AWAITING_REVIEW'
+  | 'REVIEWED'
+  | 'PUBLISHED';
+
+export type VlmPurpose = 'READING' | 'FEEDBACK' | 'JUSTIFICATION_DRAFT';
+
+export type VlmOutcome =
+  | 'OK'
+  | 'UNAVAILABLE'
+  | 'QUOTA_DAY'
+  | 'RATE_LIMITED'
+  | 'CONFIG_ERROR'
+  | 'NETWORK';
+
 export interface ProblemDetail {
   type?: string;
   title?: string;
@@ -201,4 +220,78 @@ export interface AssessmentDetailDto {
   missingItems: string[];
   questions: QuestionDto[];
   createdAt: string;
+}
+
+export interface AnswerSheetSummaryDto {
+  id: number;
+  assessmentId: number;
+  batchId: number;
+  originalFilename: string;
+  imageKey: string;
+  status: AnswerSheetStatus;
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  studentId: number | null;
+  studentName: string | null;
+  studentRa: string | null;
+  raRead: string | null;
+  jsonValid: boolean | null;
+  score: number | null;
+  flagCount: number;
+  createdAt: string;
+}
+
+export interface UploadRejectedFileDto {
+  filename: string;
+  reason: string;
+}
+
+export interface UploadBatchResultDto {
+  batchId: number | null;
+  acceptedCount: number;
+  rejectedCount: number;
+  accepted: AnswerSheetSummaryDto[];
+  rejected: UploadRejectedFileDto[];
+}
+
+export interface VlmCallDto {
+  id: number;
+  createdAt: string;
+  pacificDay: string;
+  purpose: VlmPurpose;
+  answerSheetId: number | null;
+  provider: string;
+  modelRequested: string;
+  modelVersion: string | null;
+  promptVersion: string;
+  promptHash: string;
+  attempt: number;
+  httpStatus: number | null;
+  outcome: VlmOutcome;
+  jsonValid: boolean | null;
+  latencyMs: number;
+  tokensIn: number | null;
+  tokensOut: number | null;
+  tokensThinking: number | null;
+  costUsd: number;
+  costEquivalentUsd: number | null;
+  error: string | null;
+}
+
+export interface VlmCallPageDto {
+  content: VlmCallDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AdminVlmCallsFilter {
+  from?: string;
+  to?: string;
+  purpose?: VlmPurpose | '';
+  model?: string;
+  page?: number;
+  size?: number;
 }

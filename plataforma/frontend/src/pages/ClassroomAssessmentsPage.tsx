@@ -216,14 +216,25 @@ export function ClassroomAssessmentsPage() {
                   </TableCell>
                   <TableCell align="right">{assessment.sheetCount}</TableCell>
                   <TableCell align="right">
-                    <Button
-                      component={RouterLink}
-                      to={`/professor/avaliacoes/${assessment.id}`}
-                      size="small"
-                      variant="outlined"
-                    >
-                      {MENSAGENS.avaliacoes.abrirEditor}
-                    </Button>
+                    <Box sx={{ display: 'inline-flex', gap: 1, flexWrap: 'wrap' }}>
+                      <Button
+                        component={RouterLink}
+                        to={`/professor/avaliacoes/${assessment.id}`}
+                        size="small"
+                        variant="outlined"
+                      >
+                        {MENSAGENS.avaliacoes.abrirEditor}
+                      </Button>
+                      <Button
+                        component={RouterLink}
+                        to={`/professor/avaliacoes/${assessment.id}/folhas`}
+                        size="small"
+                        variant="contained"
+                        color="secondary"
+                      >
+                        {MENSAGENS.avaliacoes.abrirFolhas}
+                      </Button>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}

@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
 import { AdminInvitesPage } from '../pages/AdminInvitesPage';
+import { AdminVlmCallsPage } from '../pages/AdminVlmCallsPage';
 import { AssessmentEditorPage } from '../pages/AssessmentEditorPage';
+import { AssessmentSheetsPage } from '../pages/AssessmentSheetsPage';
 import { ClassroomAssessmentsPage } from '../pages/ClassroomAssessmentsPage';
 import { ClassroomDetailPage } from '../pages/ClassroomDetailPage';
 import { ForbiddenPage } from '../pages/ForbiddenPage';
@@ -26,6 +28,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
               <AdminInvitesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/chamadas-vlm"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminVlmCallsPage />
             </ProtectedRoute>
           }
         />
@@ -66,6 +76,14 @@ export function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['TEACHER']}>
               <AssessmentEditorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/professor/avaliacoes/:assessmentId/folhas"
+          element={
+            <ProtectedRoute allowedRoles={['TEACHER']}>
+              <AssessmentSheetsPage />
             </ProtectedRoute>
           }
         />
