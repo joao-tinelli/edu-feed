@@ -3,6 +3,7 @@ package br.edu.utfpr.edufeed.sheet.web;
 import java.util.List;
 
 import br.edu.utfpr.edufeed.auth.service.AuthenticatedUser;
+import br.edu.utfpr.edufeed.review.domain.ReviewFlagType;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus;
 import br.edu.utfpr.edufeed.sheet.service.SheetUploadService;
 import org.springframework.http.MediaType;
@@ -38,8 +39,9 @@ public class SheetController {
     public List<AnswerSheetSummaryDto> listSheets(
             @AuthenticationPrincipal AuthenticatedUser currentUser,
             @PathVariable Long id,
-            @RequestParam(required = false) AnswerSheetStatus status) {
-        return uploadService.listSheets(currentUser.id(), id, status);
+            @RequestParam(required = false) AnswerSheetStatus status,
+            @RequestParam(required = false) ReviewFlagType flagType) {
+        return uploadService.listSheets(currentUser.id(), id, status, flagType);
     }
 
     @PostMapping("/api/sheets/{id}/reprocess")

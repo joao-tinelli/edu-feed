@@ -17,6 +17,16 @@ public interface ReadingRepository extends JpaRepository<Reading, Long> {
     Optional<Reading> findTopByAnswerSheetIdOrderByCreatedAtDescIdDesc(Long answerSheetId);
 
     @Query("""
+            select distinct r from Reading r
+            left join fetch r.answers
+            where r.answerSheet.id in :sheetIds
+              and r.id = (
+                  select max(r2.id) from Reading r2 where r2.answerSheet.id = r.answerSheet.id
+              )
+            """)
+    List<Reading> findLatestWithAnswersByAnswerSheetIds(@Param("sheetIds") Collection<Long> sheetIds);
+
+    @Query("""
             select r from Reading r
             where r.answerSheet.id in :sheetIds
               and r.id = (

@@ -485,9 +485,20 @@ public class SheetFeedbackService {
         reviewFlagRepository.findAllByAnswerSheetIdOrderByIdAsc(sheetId).stream()
                 .filter(f -> f.getType() == ReviewFlagType.FEEDBACK_PENDING
                         && Integer.valueOf(questionNumber).equals(f.getQuestionNumber()))
-                .forEach(reviewFlagRepository::delete);
+                .forEach(f -> f.setResolved(true));
 
         questionFeedbackRepository.flush();
+
+        List<QuestionFeedback> allFeedbacks = questionFeedbackRepository
+                .findAllByAnswerSheetIdOrderByQuestionNumberAsc(sheetId);
+        if (allFeedbacks.size() == layoutSpec.questionCount()
+                && allFeedbacks.stream().noneMatch(QuestionFeedback::isStale)) {
+            sheet.clearFeedbackRetrySchedule();
+            reviewFlagRepository.findAllByAnswerSheetIdOrderByIdAsc(sheetId).stream()
+                    .filter(f -> f.getType() == ReviewFlagType.FEEDBACK_PENDING && f.getQuestionNumber() == null)
+                    .forEach(f -> f.setResolved(true));
+        }
+
         reviewFlagRepository.flush();
         return saved;
     }

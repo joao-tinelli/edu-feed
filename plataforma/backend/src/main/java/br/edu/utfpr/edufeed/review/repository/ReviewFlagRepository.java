@@ -18,6 +18,13 @@ public interface ReviewFlagRepository extends JpaRepository<ReviewFlag, Long> {
 
     List<ReviewFlag> findAllByAnswerSheetIdOrderByIdAsc(Long answerSheetId);
 
+    @Query("""
+            select f from ReviewFlag f
+            where f.answerSheet.id in :sheetIds and f.resolved = false
+            order by f.id asc
+            """)
+    List<ReviewFlag> findUnresolvedByAnswerSheetIds(@Param("sheetIds") Collection<Long> sheetIds);
+
     void deleteAllByAnswerSheetId(Long answerSheetId);
 
     long countByAnswerSheetIdAndResolvedFalse(Long answerSheetId);

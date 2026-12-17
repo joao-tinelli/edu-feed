@@ -156,6 +156,44 @@ public class AnswerSheet {
         this.processingStartedAt = null;
     }
 
+    public void assignReviewedStudent(Student student) {
+        this.student = student;
+        this.raFinal = student != null ? student.getRa() : null;
+    }
+
+    public void revertReviewedToAwaitingReview() {
+        if (this.status == AnswerSheetStatus.REVIEWED) {
+            this.status = AnswerSheetStatus.AWAITING_REVIEW;
+            this.reviewedBy = null;
+            this.reviewedAt = null;
+        }
+    }
+
+    public void markReviewed(AppUser teacher, String raFinal, Instant reviewedAt) {
+        this.status = AnswerSheetStatus.REVIEWED;
+        this.raFinal = raFinal;
+        this.reviewedBy = teacher;
+        this.reviewedAt = reviewedAt;
+    }
+
+    public void publish(Instant publishedAt) {
+        if (this.status != AnswerSheetStatus.REVIEWED) {
+            throw new IllegalStateException("Somente folhas REVIEWED podem ser publicadas.");
+        }
+        this.status = AnswerSheetStatus.PUBLISHED;
+        this.publishedAt = publishedAt;
+    }
+
+    public void unpublish() {
+        if (this.status != AnswerSheetStatus.PUBLISHED) {
+            throw new IllegalStateException("Somente folhas PUBLISHED podem ser despublicadas.");
+        }
+        this.status = AnswerSheetStatus.AWAITING_REVIEW;
+        this.publishedAt = null;
+        this.reviewedBy = null;
+        this.reviewedAt = null;
+    }
+
     public void requeue(Instant now) {
         this.status = AnswerSheetStatus.QUEUED;
         this.attempts = 0;
@@ -280,6 +318,18 @@ public class AnswerSheet {
 
     public Instant getFeedbackNextAttemptAt() {
         return feedbackNextAttemptAt;
+    }
+
+    public AppUser getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public Instant getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
     }
 
     public Instant getCreatedAt() {

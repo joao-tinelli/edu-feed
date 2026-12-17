@@ -204,6 +204,8 @@ public class SheetReadingConsolidationService implements SheetPostReadingHook {
         for (ReviewFlag existing : existingDupFlags) {
             if (!duplicateSheetIds.contains(existing.getAnswerSheet().getId())) {
                 reviewFlagRepository.delete(existing);
+            } else if (existing.isResolved()) {
+                existing.setResolved(false);
             }
         }
 

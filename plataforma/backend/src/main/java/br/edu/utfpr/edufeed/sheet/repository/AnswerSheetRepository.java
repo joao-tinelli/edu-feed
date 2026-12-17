@@ -19,12 +19,32 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
     interface AssessmentSheetCount {
         Long getAssessmentId();
         long getTotal();
-    }
+        @Query("""
+            select s from AnswerSheet s
+            join fetch s.assessment a
+            join fetch a.classroom c
+            join fetch s.student st
+            where st.user.id = :userId
+              and s.status = br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus.PUBLISHED
+            order by s.publishedAt desc, s.id desc
+            """)
+    List<AnswerSheet> findPublishedByStudentUserId(@Param("userId") Long userId);
+}
 
     interface StudentSheetCount {
         Long getStudentId();
         long getTotal();
-    }
+        @Query("""
+            select s from AnswerSheet s
+            join fetch s.assessment a
+            join fetch a.classroom c
+            join fetch s.student st
+            where st.user.id = :userId
+              and s.status = br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus.PUBLISHED
+            order by s.publishedAt desc, s.id desc
+            """)
+    List<AnswerSheet> findPublishedByStudentUserId(@Param("userId") Long userId);
+}
 
     long countByAssessmentId(Long assessmentId);
 
@@ -46,6 +66,7 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
     @Query("""
             select s from AnswerSheet s
             left join fetch s.student
+            left join fetch s.reviewedBy
             where s.assessment.id = :assessmentId
             order by s.createdAt desc, s.id desc
             """)
@@ -56,6 +77,7 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
             join fetch s.assessment a
             join fetch a.classroom c
             left join fetch s.student
+            left join fetch s.reviewedBy
             where s.id = :sheetId and c.teacher.id = :teacherId
             """)
     Optional<AnswerSheet> findByIdAndTeacherId(
@@ -68,6 +90,7 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
             join fetch s.assessment a
             join fetch a.classroom c
             left join fetch s.student
+            left join fetch s.reviewedBy
             where s.id = :sheetId and c.teacher.id = :teacherId
             """)
     Optional<AnswerSheet> findByIdAndTeacherIdForUpdate(
@@ -128,4 +151,14 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
               and s.status <> br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus.PUBLISHED
             """)
     List<AnswerSheet> findUnpublishedByClassroomId(@Param("classroomId") Long classroomId);
+    @Query("""
+            select s from AnswerSheet s
+            join fetch s.assessment a
+            join fetch a.classroom c
+            join fetch s.student st
+            where st.user.id = :userId
+              and s.status = br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus.PUBLISHED
+            order by s.publishedAt desc, s.id desc
+            """)
+    List<AnswerSheet> findPublishedByStudentUserId(@Param("userId") Long userId);
 }

@@ -1,10 +1,13 @@
 package br.edu.utfpr.edufeed.sheet.service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,9 +23,13 @@ import br.edu.utfpr.edufeed.auth.repository.AppUserRepository;
 import br.edu.utfpr.edufeed.classroom.domain.Student;
 import br.edu.utfpr.edufeed.common.web.ApiException;
 import br.edu.utfpr.edufeed.reading.domain.Reading;
+import br.edu.utfpr.edufeed.reading.domain.ReadingAnswer;
 import br.edu.utfpr.edufeed.reading.repository.ReadingRepository;
 import br.edu.utfpr.edufeed.reading.service.SheetReadingConsolidationService;
+import br.edu.utfpr.edufeed.review.domain.ReviewFlag;
+import br.edu.utfpr.edufeed.review.domain.ReviewFlagType;
 import br.edu.utfpr.edufeed.review.repository.ReviewFlagRepository;
+import br.edu.utfpr.edufeed.review.service.ReviewQueuePriorityComparator;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheet;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus;
 import br.edu.utfpr.edufeed.sheet.domain.UploadBatch;
@@ -192,7 +199,7 @@ public class SheetUploadService {
                     candidate.mimeType(),
                     candidate.originalFilename(),
                     now));
-            acceptedDtos.add(toSummaryDto(savedSheet, null, 0));
+            acceptedDtos.add(toSummaryDto(savedSheet, null, List.of()));
         }
         sheetRepository.flush();
 
@@ -208,7 +215,8 @@ public class SheetUploadService {
     public List<AnswerSheetSummaryDto> listSheets(
             Long teacherId,
             Long assessmentId,
-            AnswerSheetStatus statusFilter) {
+            AnswerSheetStatus statusFilter,
+            ReviewFlagType flagTypeFilter) {
         assessmentRepository.findByIdAndTeacherId(assessmentId, teacherId)
                 .orElseThrow(SheetUploadService::assessmentNotFound);
 
@@ -225,18 +233,25 @@ public class SheetUploadService {
         }
 
         List<Long> sheetIds = filtered.stream().map(AnswerSheet::getId).toList();
-        Map<Long, Reading> latestReadingBySheet = readingRepository.findLatestByAnswerSheetIds(sheetIds).stream()
+        Map<Long, Reading> latestReadingBySheet = readingRepository
+                .findLatestWithAnswersByAnswerSheetIds(sheetIds)
+                .stream()
                 .collect(Collectors.toMap(r -> r.getAnswerSheet().getId(), Function.identity()));
-        Map<Long, Integer> flagCountBySheet = reviewFlagRepository.countUnresolvedByAnswerSheetIds(sheetIds).stream()
-                .collect(Collectors.toMap(
-                        ReviewFlagRepository.SheetFlagCount::getAnswerSheetId,
-                        c -> Math.toIntExact(c.getTotal())));
+
+        Map<Long, List<ReviewFlag>> unresolvedFlagsBySheet = new HashMap<>();
+        for (ReviewFlag flag : reviewFlagRepository.findUnresolvedByAnswerSheetIds(sheetIds)) {
+            unresolvedFlagsBySheet
+                    .computeIfAbsent(flag.getAnswerSheet().getId(), k -> new ArrayList<>())
+                    .add(flag);
+        }
 
         return filtered.stream()
                 .map(s -> toSummaryDto(
                         s,
                         latestReadingBySheet.get(s.getId()),
-                        flagCountBySheet.getOrDefault(s.getId(), 0)))
+                        unresolvedFlagsBySheet.getOrDefault(s.getId(), List.of())))
+                .filter(dto -> flagTypeFilter == null || dto.unresolvedFlagTypes().contains(flagTypeFilter))
+                .sorted(ReviewQueuePriorityComparator.INSTANCE)
                 .toList();
     }
 
@@ -267,12 +282,25 @@ public class SheetUploadService {
         sheet.requeue(clock.instant());
         consolidationService.clearConsolidationAndReconcileOnRequeue(sheet);
 
-        Reading latest = readingRepository.findTopByAnswerSheetIdOrderByCreatedAtDescIdDesc(sheetId).orElse(null);
-        return toSummaryDto(sheet, latest, 0);
+        List<Reading> readings = readingRepository.findAllByAnswerSheetIdWithAnswersOrderByLatest(sheetId);
+        Reading latest = readings.isEmpty() ? null : readings.getFirst();
+        return toSummaryDto(sheet, latest, List.of());
     }
 
-    private static AnswerSheetSummaryDto toSummaryDto(AnswerSheet sheet, Reading latestReading, int flagCount) {
+    public static AnswerSheetSummaryDto toSummaryDto(
+            AnswerSheet sheet,
+            Reading latestReading,
+            List<ReviewFlag> unresolvedFlags) {
         Student student = sheet.getStudent();
+        Set<ReviewFlagType> distinctTypes = new LinkedHashSet<>();
+        if (unresolvedFlags != null) {
+            for (ReviewFlag f : unresolvedFlags) {
+                distinctTypes.add(f.getType());
+            }
+        }
+        int flagCount = unresolvedFlags == null ? 0 : unresolvedFlags.size();
+        BigDecimal minConfidence = computeMinConfidence(latestReading);
+
         return new AnswerSheetSummaryDto(
                 sheet.getId(),
                 sheet.getAssessment().getId(),
@@ -290,7 +318,25 @@ public class SheetUploadService {
                 latestReading != null ? latestReading.isJsonValid() : null,
                 sheet.getScore(),
                 flagCount,
+                List.copyOf(distinctTypes),
+                minConfidence,
+                sheet.getReviewedAt(),
+                sheet.getPublishedAt(),
                 sheet.getCreatedAt());
+    }
+
+    public static BigDecimal computeMinConfidence(Reading reading) {
+        if (reading == null || !reading.isJsonValid()) {
+            return null;
+        }
+        BigDecimal min = reading.getRaConfidence();
+        for (ReadingAnswer ans : reading.getAnswers()) {
+            BigDecimal c = ans.getConfidence();
+            if (c != null && (min == null || c.compareTo(min) < 0)) {
+                min = c;
+            }
+        }
+        return min;
     }
 
     private static String safeDisplayName(String original) {
