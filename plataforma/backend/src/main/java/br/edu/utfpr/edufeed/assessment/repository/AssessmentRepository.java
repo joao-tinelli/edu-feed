@@ -36,5 +36,9 @@ public interface AssessmentRepository extends JpaRepository<Assessment, Long> {
             @Param("assessmentId") Long assessmentId,
             @Param("teacherId") Long teacherId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Assessment a where a.id = :assessmentId")
+    Optional<Assessment> findByIdForUpdate(@Param("assessmentId") Long assessmentId);
+
     boolean existsByClassroomIdAndTitleIgnoreCase(Long classroomId, String title);
 }

@@ -156,6 +156,10 @@ public class AnswerSheet {
         this.nextAttemptAt = now;
         this.lastError = null;
         this.processingStartedAt = null;
+        this.score = null;
+        if (this.raFinal == null) {
+            this.student = null;
+        }
     }
 
     public void recoverFromStuckProcessing(Instant now) {
@@ -242,6 +246,10 @@ public class AnswerSheet {
 
     public Integer getScore() {
         return score;
+    }
+
+    public void setScore(Integer score) {
+        this.score = score;
     }
 
     public Instant getCreatedAt() {

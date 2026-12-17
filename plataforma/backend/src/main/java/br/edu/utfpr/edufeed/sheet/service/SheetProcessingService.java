@@ -76,7 +76,7 @@ public class SheetProcessingService {
     private final VlmQuotaLimiter quotaLimiter;
     private final VlmCallRecorder vlmCallRecorder;
     private final VlmCostCalculator vlmCostCalculator;
-    private final SheetPostReadingHook postReadingHook;
+    private final List<SheetPostReadingHook> postReadingHooks;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -93,7 +93,7 @@ public class SheetProcessingService {
             VlmQuotaLimiter quotaLimiter,
             VlmCallRecorder vlmCallRecorder,
             VlmCostCalculator vlmCostCalculator,
-            SheetPostReadingHook postReadingHook,
+            List<SheetPostReadingHook> postReadingHooks,
             TransactionTemplate transactionTemplate,
             Clock clock) {
         this.sheetRepository = sheetRepository;
@@ -108,7 +108,7 @@ public class SheetProcessingService {
         this.quotaLimiter = quotaLimiter;
         this.vlmCallRecorder = vlmCallRecorder;
         this.vlmCostCalculator = vlmCostCalculator;
-        this.postReadingHook = postReadingHook;
+        this.postReadingHooks = postReadingHooks == null ? List.of() : List.copyOf(postReadingHooks);
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
     }
@@ -251,7 +251,9 @@ public class SheetProcessingService {
             }
 
             sheet.markAwaitingReview(attemptNumber, matchedStudent);
-            postReadingHook.afterReading(sheet, savedReading);
+            for (SheetPostReadingHook hook : postReadingHooks) {
+                hook.afterReading(sheet, savedReading);
+            }
             sheetRepository.flush();
         });
 

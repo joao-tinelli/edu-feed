@@ -21,6 +21,8 @@ import br.edu.utfpr.edufeed.classroom.domain.Student;
 import br.edu.utfpr.edufeed.common.web.ApiException;
 import br.edu.utfpr.edufeed.reading.domain.Reading;
 import br.edu.utfpr.edufeed.reading.repository.ReadingRepository;
+import br.edu.utfpr.edufeed.reading.service.SheetReadingConsolidationService;
+import br.edu.utfpr.edufeed.review.repository.ReviewFlagRepository;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheet;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus;
 import br.edu.utfpr.edufeed.sheet.domain.UploadBatch;
@@ -55,6 +57,8 @@ public class SheetUploadService {
     private final UploadBatchRepository batchRepository;
     private final AnswerSheetRepository sheetRepository;
     private final ReadingRepository readingRepository;
+    private final ReviewFlagRepository reviewFlagRepository;
+    private final SheetReadingConsolidationService consolidationService;
     private final ImageStorage imageStorage;
     private final Clock clock;
     private final int uploadMaxMb;
@@ -66,6 +70,8 @@ public class SheetUploadService {
             UploadBatchRepository batchRepository,
             AnswerSheetRepository sheetRepository,
             ReadingRepository readingRepository,
+            ReviewFlagRepository reviewFlagRepository,
+            SheetReadingConsolidationService consolidationService,
             ImageStorage imageStorage,
             Clock clock,
             @Value("${edufeed.storage.upload-max-mb:15}") int uploadMaxMb) {
@@ -74,6 +80,8 @@ public class SheetUploadService {
         this.batchRepository = batchRepository;
         this.sheetRepository = sheetRepository;
         this.readingRepository = readingRepository;
+        this.reviewFlagRepository = reviewFlagRepository;
+        this.consolidationService = consolidationService;
         this.imageStorage = imageStorage;
         this.clock = clock;
         this.uploadMaxMb = Math.max(1, uploadMaxMb);
@@ -184,7 +192,7 @@ public class SheetUploadService {
                     candidate.mimeType(),
                     candidate.originalFilename(),
                     now));
-            acceptedDtos.add(toSummaryDto(savedSheet, null));
+            acceptedDtos.add(toSummaryDto(savedSheet, null, 0));
         }
         sheetRepository.flush();
 
@@ -219,9 +227,16 @@ public class SheetUploadService {
         List<Long> sheetIds = filtered.stream().map(AnswerSheet::getId).toList();
         Map<Long, Reading> latestReadingBySheet = readingRepository.findLatestByAnswerSheetIds(sheetIds).stream()
                 .collect(Collectors.toMap(r -> r.getAnswerSheet().getId(), Function.identity()));
+        Map<Long, Integer> flagCountBySheet = reviewFlagRepository.countUnresolvedByAnswerSheetIds(sheetIds).stream()
+                .collect(Collectors.toMap(
+                        ReviewFlagRepository.SheetFlagCount::getAnswerSheetId,
+                        c -> Math.toIntExact(c.getTotal())));
 
         return filtered.stream()
-                .map(s -> toSummaryDto(s, latestReadingBySheet.get(s.getId())))
+                .map(s -> toSummaryDto(
+                        s,
+                        latestReadingBySheet.get(s.getId()),
+                        flagCountBySheet.getOrDefault(s.getId(), 0)))
                 .toList();
     }
 
@@ -250,13 +265,13 @@ public class SheetUploadService {
         }
 
         sheet.requeue(clock.instant());
-        sheetRepository.flush();
+        consolidationService.clearConsolidationAndReconcileOnRequeue(sheet);
 
         Reading latest = readingRepository.findTopByAnswerSheetIdOrderByCreatedAtDescIdDesc(sheetId).orElse(null);
-        return toSummaryDto(sheet, latest);
+        return toSummaryDto(sheet, latest, 0);
     }
 
-    private static AnswerSheetSummaryDto toSummaryDto(AnswerSheet sheet, Reading latestReading) {
+    private static AnswerSheetSummaryDto toSummaryDto(AnswerSheet sheet, Reading latestReading, int flagCount) {
         Student student = sheet.getStudent();
         return new AnswerSheetSummaryDto(
                 sheet.getId(),
@@ -274,7 +289,7 @@ public class SheetUploadService {
                 latestReading != null ? latestReading.getRaRead() : null,
                 latestReading != null ? latestReading.isJsonValid() : null,
                 sheet.getScore(),
-                0,
+                flagCount,
                 sheet.getCreatedAt());
     }
 
