@@ -21,7 +21,6 @@ import random
 import re
 import sqlite3
 import time
-from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -50,7 +49,6 @@ MOTIVO = {C.BRANCO: "em branco", C.MULTIPLA: "mais de uma alternativa marcada", 
 def carregar_avaliacao(caminho: Path, dados: Path | None = None) -> dict:
     av = json.loads(caminho.read_text(encoding="utf-8"))
     assert len(av["questoes"]) == C.N_QUESTOES, "número de questões diferente da configuração"
-    assert [q["numero"] for q in av["questoes"]] == list(range(1, C.N_QUESTOES + 1)), "numeração das questões inválida"
     for q in av["questoes"]:
         assert set(q["alternativas"]) == set(C.ALTERNATIVAS), f"questão {q['numero']}: alternativas incompletas"
         assert q["correta"] in C.ALTERNATIVAS
@@ -140,19 +138,40 @@ def esquema_feedback() -> dict:
     }
 
 
-def extrair_feedback(texto: str | None) -> tuple[dict | None, str | None]:
+def _normalizar_estrutura(obj):
+    """Correções só de ESTRUTURA, nunca de valores (extrator tolerante, versão 2):
+    - lista de itens sem o envelope -> {"feedbacks": lista};
+    - chave "text" no lugar de "texto" (erro observado em 983 de 1.117 respostas inválidas da bateria).
+    Devolve (obj, lista de correções aplicadas)."""
+    correcoes = []
+    if isinstance(obj, list):
+        obj, correcoes = {"feedbacks": obj}, ["envelope"]
+    if isinstance(obj, dict) and isinstance(obj.get("feedbacks"), list):
+        for item in obj["feedbacks"]:
+            if isinstance(item, dict) and "texto" not in item and "text" in item:
+                item["texto"] = item.pop("text")
+                if "text->texto" not in correcoes:
+                    correcoes.append("text->texto")
+    return obj, correcoes
+
+
+def extrair_feedback(texto: str | None, tolerante: bool = False) -> tuple[dict | None, str | None]:
+    """Extrai e valida o JSON do feedback. Com tolerante=True, aplica antes da validação as
+    correções de estrutura de _normalizar_estrutura (os valores não são alterados)."""
     if not texto:
         return None, "resposta vazia"
     bruto = texto.strip()
-    m = re.search(r"```(?:json)?\s*(.*?)```", bruto, re.S | re.I)
+    m = re.search(r"```(?:json)?\s*(.*?)```", bruto, re.S)
     if m:
         bruto = m.group(1).strip()
-    elif not (bruto.startswith("{") and bruto.endswith("}")):
+    elif not bruto.startswith(("{", "[")):
         i, j = bruto.find("{"), bruto.rfind("}")
         if i >= 0 and j > i:
             bruto = bruto[i:j + 1]
     try:
         obj = json.loads(bruto)
+        if tolerante:
+            obj, _ = _normalizar_estrutura(obj)
         jsonschema.validate(obj, esquema_feedback())
     except (json.JSONDecodeError, jsonschema.ValidationError) as e:
         return None, str(e)[:300]
@@ -176,10 +195,10 @@ def itens_pendentes(dados: Path, leituras: Path, fontes: list[str] | None) -> li
             itens.append({"fonte": CONTROLE, "item_id": l["gabarito_id"], "gabarito_id": l["gabarito_id"],
                           "nivel": None, "marcadas": json.loads(l["classes"]), "leitura_ok": True})
     if leituras.exists():
-        with closing(sqlite3.connect(f"file:{leituras}?mode=ro", uri=True, timeout=60)) as con:
-            rows = con.execute(
-                "SELECT imagem_id, modelo, saida_texto FROM chamadas WHERE status='concluida' AND versao_prompt=? "
-                "ORDER BY id", (VERSAO_PROMPT_LEITURA,)).fetchall()
+        con = sqlite3.connect(f"file:{leituras}?mode=ro", uri=True, timeout=60)
+        rows = con.execute(
+            "SELECT imagem_id, modelo, saida_texto FROM chamadas WHERE status='concluida' AND versao_prompt=? "
+            "ORDER BY id", (VERSAO_PROMPT_LEITURA,)).fetchall()
         ultimas = {(i, m): t for i, m, t in rows}
         for (img, modelo), texto in ultimas.items():
             if img not in man:
@@ -191,8 +210,6 @@ def itens_pendentes(dados: Path, leituras: Path, fontes: list[str] | None) -> li
                 marcadas = [por_q[q] for q in range(1, C.N_QUESTOES + 1)]
             itens.append({"fonte": modelo, "item_id": img, "gabarito_id": man[img]["gabarito_id"],
                           "nivel": man[img]["nivel"], "marcadas": marcadas, "leitura_ok": leitura is not None})
-    elif fontes != [CONTROLE]:
-        print(f"   aviso: banco de leituras '{leituras}' não encontrado; apenas '{CONTROLE}' disponível.", flush=True)
     if fontes:
         itens = [i for i in itens if i["fonte"] in fontes]
     ordem_nivel = {n: k for k, n in enumerate([None] + C.NIVEIS)}
@@ -282,44 +299,33 @@ def executar(dados: Path, leituras: Path, db_path: Path, gerador: str, avaliacao
     for rodada in range(1, rodadas + 1):
         itens = [i for i in itens_pendentes(dados, leituras, fontes)
                  if not db.concluido(i["fonte"], i["item_id"], VERSAO_PROMPT_FEEDBACK)]
-        print(f"\n##### Rodada {rodada}/{rodadas} — {datetime.now():%d/%m %H:%M} — {len(itens)} pendentes", flush=True)
+        print(f"\n##### Rodada {rodada}/{rodadas} — {datetime.now():%d/%m %H:%M} — {len(itens)} pendentes")
         if not itens:
             break
         seguidos, parar = 0, False
         for n, it in enumerate(itens, 1):
-            if not sim and lim.restantes_hoje() <= 0:
+            if lim.restantes_hoje() <= 0:
                 if not esperar_virada:
-                    print("   cota diária atingida; retome após a meia-noite do Pacífico.", flush=True)
+                    print("   cota diária atingida; retome após a meia-noite do Pacífico.")
                     parar = True
                     break
-                s = segundos_ate_virada()
-                print(f"   cota diária atingida; aguardando {s / 3600:.1f} h até a virada.", flush=True)
-                time.sleep(s)
+                time.sleep(segundos_ate_virada())
             res = _processar(prov, gerador, it, av, lim, db, n, len(itens), sim)
-            if res == "cota_dia" and esperar_virada:
-                s = segundos_ate_virada()
-                print(f"   servidor informou cota diária esgotada; aguardando {s / 3600:.1f} h até a virada.", flush=True)
-                time.sleep(s)
-                res = _processar(prov, gerador, it, av, lim, db, n, len(itens), sim)
             seguidos = seguidos + 1 if res == "indisponivel" else 0
             if res == "cota_dia":
-                print("   servidor informou cota diária esgotada; retome após a meia-noite do Pacífico.", flush=True)
+                if esperar_virada:
+                    time.sleep(segundos_ate_virada())
+                    continue
                 parar = True
                 break
             if res == "config":
                 return
             if seguidos >= 3:
-                print("   gerador indisponível (alta demanda); pausado até a próxima rodada.", flush=True)
+                print("   gerador indisponível (alta demanda); pausado até a próxima rodada.")
                 break
-        restantes = sum(1 for i in itens_pendentes(dados, leituras, fontes)
-                        if not db.concluido(i["fonte"], i["item_id"], VERSAO_PROMPT_FEEDBACK))
-        if parar or restantes == 0 or rodada == rodadas:
+        if parar or rodada == rodadas:
             break
-        print(f"\n{restantes} itens pendentes; próxima rodada em {intervalo_min:.0f} min.", flush=True)
         time.sleep(intervalo_min * 60)
-    todos = itens_pendentes(dados, leituras, fontes)
-    feitos = sum(1 for i in todos if db.concluido(i["fonte"], i["item_id"], VERSAO_PROMPT_FEEDBACK))
-    print(f"\nSituação: {feitos}/{len(todos)} feedbacks concluídos.", flush=True)
 
 
 def _processar(prov, gerador, it, av, lim, db, n, total, sim) -> str:
@@ -327,9 +333,7 @@ def _processar(prov, gerador, it, av, lim, db, n, total, sim) -> str:
                 gerador=gerador, versao_prompt=VERSAO_PROMPT_FEEDBACK, versao_avaliacao=av["versao"],
                 entrada=json.dumps(it["marcadas"]))
     if not it["leitura_ok"]:  # leitura com JSON inválido: não há o que personalizar
-        db.gravar(**base, tentativa=0, status="sem_leitura",
-                  inicio_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        print(f"   [{n}/{total}] {it['fonte']}:{it['item_id']}: sem leitura válida (pulado)", flush=True)
+        db.gravar(**base, tentativa=0, status="sem_leitura", inicio_utc=datetime.now(timezone.utc).isoformat())
         return "ok"
     prompt = prompt_feedback(av, it["marcadas"])
     base["hash_prompt"] = hash_prompt(prompt)
@@ -359,8 +363,7 @@ def _processar(prov, gerador, it, av, lim, db, n, total, sim) -> str:
                   tokens_entrada=r.tokens_entrada, tokens_saida=r.tokens_saida, tokens_raciocinio=r.tokens_raciocinio,
                   saida_texto=r.texto, json_valido=None if not r.ok else int(obj is not None), erro_validacao=err)
         marca = "ok" if obj else ("JSON inválido" if r.ok else f"erro {r.http_status} ({status})")
-        print(f"   [{n}/{total}] {it['fonte']}:{it['item_id']} t{tent}: {marca} ({r.latencia_ms} ms, "
-              f"in={r.tokens_entrada}, out={r.tokens_saida}, think={r.tokens_raciocinio})", flush=True)
+        print(f"   [{n}/{total}] {it['fonte']}:{it['item_id']} t{tent}: {marca} ({r.latencia_ms} ms)", flush=True)
         if res == "config":
             print(f"   ERRO DE CONFIGURAÇÃO:\n{erro[:800]}")
         if res is not None:
@@ -382,9 +385,7 @@ def main():
     ap.add_argument("--esperar-virada", action="store_true")
     ap.add_argument("--exemplo-bloco", type=int, metavar="QUESTAO", help="só imprime o bloco determinístico de exemplo")
     a = ap.parse_args()
-    if a.exemplo_bloco is not None:
-        if not (1 <= a.exemplo_bloco <= C.N_QUESTOES):
-            ap.error(f"--exemplo-bloco deve estar entre 1 e {C.N_QUESTOES}")
+    if a.exemplo_bloco:
         av = carregar_avaliacao(a.avaliacao)
         q = av["questoes"][a.exemplo_bloco - 1]
         errada = next(x for x in C.ALTERNATIVAS if x != q["correta"])

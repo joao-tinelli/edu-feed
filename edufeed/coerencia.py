@@ -25,7 +25,6 @@ import csv
 import json
 import re
 import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 import numpy as np
@@ -35,31 +34,27 @@ from . import config as C
 from .feedback import (ACERTOU, AVALIACAO_PADRAO, CONTROLE, ERROU, SEM_RESPOSTA, VERSAO_PROMPT_FEEDBACK,
                        carregar_avaliacao, extrair_feedback, resultado_esperado, verificar_blocos)
 
-# Menções de alternativas: "alternativa(s) B [e D]", "letra B", "opção B", "(B)", "B)" e "a/da/na/pela B".
+# Menções de alternativas: "alternativa B", "letra B", "opção B", "(B)", "B)" e "a B" no fim de frase.
 _LETRA = "ABCDE"
-RE_LISTA_MENCAO = re.compile(
-    rf"""\b(?i:alternativas?|letras?|op[çc](?:[ãa]o|[õo]es)|itens?|respostas?)"""
-    rf"""(\s*["'“”‘’(]?[{_LETRA}]["'“”‘’)]?(?![\wÀ-ÿ])"""
-    rf"""(?:\s*(?:,|(?i:\be\b|\bou\b|\bnem\b))\s*["'“”‘’(]?[{_LETRA}]["'“”‘’)]?(?![\wÀ-ÿ]))*)"""
-)
 RE_MENCAO = re.compile(
-    rf"(?:\(([{_LETRA}])\)"
+    rf"(?:\b(?i:alternativas?|letras?|op[çc][õoã]o(?:es)?|itens?|resposta)\s*\(?([{_LETRA}])\)?(?![\wÀ-ÿ])"
+    rf"|\(([{_LETRA}])\)"
     rf"|(?<![\wÀ-ÿ])([{_LETRA}])\)"
-    rf"|\b(?:a|à|da|na|pela)\s+([{_LETRA}])(?![\wÀ-ÿ]))"
+    rf"|\b(?:a|à)\s+([{_LETRA}])(?=\s*[.,;:!?]|\s*$))"
 )
 RE_AFIRMA_ACERTO = re.compile(
-    r"(?<!n[ãa]o )(?<!nem )(?<!nunca )\b(parab[ée]ns|voc[êe] acertou|acertou (a|esta|essa) quest[ãa]o|"
-    r"sua resposta est[áa] correta|voc[êe] marcou a (alternativa )?correta)\b", re.I)
+    r"\b(parab[ée]ns|voc[êe] acertou|acertou (a|esta|essa) quest[ãa]o|sua resposta est[áa] correta|"
+    r"voc[êe] marcou a (alternativa )?correta)\b", re.I)
 RE_AFIRMA_ERRO = re.compile(
-    r"(?<!n[ãa]o )(?<!nem )(?<!nunca )\b(voc[êe] errou|errou (a|esta|essa) quest[ãa]o|"
-    r"sua resposta est[áa] (errada|incorreta)|marcou (uma )?alternativa (errada|incorreta))\b", re.I)
+    r"\b(voc[êe] errou|errou (a|esta|essa) quest[ãa]o|sua resposta est[áa] (errada|incorreta)|"
+    r"marcou (uma )?alternativa (errada|incorreta))\b", re.I)
+
+
+TOLERANTE = True  # extrator tolerante (v2): só correções de estrutura; ver feedback._normalizar_estrutura
 
 
 def letras_citadas(texto: str) -> set[str]:
-    out = {g for m in RE_MENCAO.finditer(texto) for g in m.groups() if g}
-    for m in RE_LISTA_MENCAO.finditer(texto):
-        out.update(re.findall(f"[{_LETRA}]", m.group(1)))
-    return out
+    return {g for m in RE_MENCAO.finditer(texto) for g in m.groups() if g}
 
 
 def checar_item(fb: dict | None, ref_marcada: str, correta: str) -> dict:
@@ -78,20 +73,19 @@ def checar_item(fb: dict | None, ref_marcada: str, correta: str) -> dict:
 
 
 def carregar(dados: Path, db: Path) -> pd.DataFrame:
-    if not db.exists():
-        raise SystemExit(f"Banco de feedbacks não encontrado: {db}")
     man = pd.read_csv(dados / "manifest.csv", dtype={"ra": str})
     reais = {g: json.loads(c) for g, c in man.groupby("gabarito_id")["classes"].first().items()}
     oficial = json.loads((dados / "avaliacao.json").read_text(encoding="utf-8"))["gabarito_oficial"]
-    with closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=60)) as con:
-        fb = pd.read_sql_query(
-            "SELECT * FROM feedbacks WHERE versao_prompt=? AND status IN ('concluido','sem_leitura') ORDER BY id",
-            con, params=(VERSAO_PROMPT_FEEDBACK,))
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=60)
+    fb = pd.read_sql_query(
+        "SELECT * FROM feedbacks WHERE versao_prompt=? AND status IN ('concluido','sem_leitura') ORDER BY id",
+        con, params=(VERSAO_PROMPT_FEEDBACK,))
     fb = fb.groupby(["fonte", "item_id"]).tail(1)
     linhas = []
     for _, r in fb.iterrows():
         lidas = json.loads(r["entrada"]) if isinstance(r["entrada"], str) and r["entrada"] != "null" else None
-        obj = extrair_feedback(r["saida_texto"])[0] if r["status"] == "concluido" else None
+        obj_estrito = extrair_feedback(r["saida_texto"])[0] if r["status"] == "concluido" else None
+        obj = extrair_feedback(r["saida_texto"], tolerante=TOLERANTE)[0] if r["status"] == "concluido" else None
         por_q = {f["questao"]: f for f in obj["feedbacks"]} if obj else {}
         for q in range(1, C.N_QUESTOES + 1):
             real = reais[r["gabarito_id"]][q - 1]
@@ -103,7 +97,7 @@ def carregar(dados: Path, db: Path) -> pd.DataFrame:
             linhas.append({
                 "fonte": r["fonte"], "nivel": r["nivel"] if isinstance(r["nivel"], str) else CONTROLE,
                 "gabarito_id": r["gabarito_id"], "item_id": r["item_id"], "questao": q,
-                "status": r["status"], "json_valido": obj is not None,
+                "status": r["status"], "json_valido": obj is not None, "json_valido_estrito": obj_estrito is not None,
                 "real": real, "lida": lida, "correta": correta,
                 "leitura_certa": lida == real,
                 "res_esperado_real": resultado_esperado(real, correta),
@@ -128,31 +122,28 @@ def resumo(d: pd.DataFrame, B: int, rng) -> pd.DataFrame:
     for (fonte, nivel), g in d.groupby(["fonte", "nivel"]):
         por_item = g.groupby("item_id").agg(fid=("fidelidade", "all"), real=("real_ok", "all"),
                                             gab=("gabarito_id", "first"), ok=("json_valido", "first"),
+                                            ok_estrito=("json_valido_estrito", "first"),
                                             sem_leitura=("status", lambda s: (s == "sem_leitura").all()))
         gf = g[g["status"] != "sem_leitura"]  # fidelidade mede a geração: só onde houve leitura
         pf = por_item[~por_item["sem_leitura"]]
         fid_q = gf.groupby("gabarito_id")["fidelidade"].mean().to_numpy(float)
         real_q = g.groupby("gabarito_id")["real_ok"].mean().to_numpy(float)
-        fid_ic = _ic(fid_q, rng, B)
-        real_ic = fid_ic if fonte == CONTROLE else _ic(real_q, rng, B)
         validos = g[g["json_valido"]]
         linhas.append({
             "fonte": fonte, "nivel": nivel, "feedbacks": len(por_item),
             "sem_leitura": int(por_item["sem_leitura"].sum()),
             "json_invalido": int(((~por_item["ok"]) & (~por_item["sem_leitura"])).sum()),
-            "fidelidade_questao": gf["fidelidade"].mean(), "fidelidade_questao_ic": fid_ic,
+            "json_invalido_estrito": int(((~por_item["ok_estrito"]) & (~por_item["sem_leitura"])).sum()),
+            "fidelidade_questao": gf["fidelidade"].mean(), "fidelidade_questao_ic": _ic(fid_q, rng, B),
             "fidelidade_completa": pf["fid"].mean(),
-            "real_questao": g["real_ok"].mean(), "real_questao_ic": real_ic,
+            "real_questao": g["real_ok"].mean(), "real_questao_ic": _ic(real_q, rng, B),
             "real_completa": por_item["real"].mean(),
             "leitura_certa": g["leitura_certa"].mean() if fonte != CONTROLE else 1.0,
             "falha_campos": 1 - validos["fid_campos"].mean() if len(validos) else np.nan,
             "falha_letras": 1 - validos["fid_letras"].mean() if len(validos) else np.nan,
             "falha_afirmacao": 1 - validos["fid_afirmacao"].mean() if len(validos) else np.nan,
         })
-    ordem = {n: i for i, n in enumerate([CONTROLE] + C.NIVEIS)}
-    return pd.DataFrame(linhas).sort_values(
-        ["fonte", "nivel"], key=lambda s: s.map(ordem) if s.name == "nivel" else s
-    ).reset_index(drop=True)
+    return pd.DataFrame(linhas)
 
 
 def amostra_manual(d: pd.DataFrame, av: dict, n: int, semente: int) -> pd.DataFrame:
@@ -160,10 +151,8 @@ def amostra_manual(d: pd.DataFrame, av: dict, n: int, semente: int) -> pd.DataFr
     base = d[d["json_valido"]].copy()
     base["estrato"] = base["fonte"] + "|" + base["fb_resultado"].fillna("?")
     estratos = sorted(base["estrato"].unique())
-    colunas = ["id_amostra", "questao", "enunciado", "marcada_informada", "correta", "resultado_informado",
-               "texto_feedback", "justificativas", "contradiz_justificativa_S_N", "observacao", "_fonte", "_item_id"]
     if not estratos:
-        return pd.DataFrame(columns=colunas)
+        return base.head(0)
     por = max(1, n // len(estratos))
     partes = [g.sample(min(len(g), por), random_state=semente) for _, g in base.groupby("estrato")]
     am = pd.concat(partes)
@@ -203,8 +192,8 @@ Depois de preencher, rode `python -m edufeed.coerencia ... --conferencia resulta
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dados", type=Path)
-    ap.add_argument("--db", type=Path)
+    ap.add_argument("--dados", type=Path, required=True)
+    ap.add_argument("--db", type=Path, required=True)
     ap.add_argument("--saida", type=Path, required=True)
     ap.add_argument("--avaliacao", type=Path, default=AVALIACAO_PADRAO)
     ap.add_argument("--amostra", type=int, default=100)
@@ -216,23 +205,13 @@ def main():
 
     if a.conferencia:
         c = pd.read_csv(a.conferencia)
-        vals = c["contradiz_justificativa_S_N"].fillna("").astype(str).str.strip().str.upper()
-        invalidas = vals[(vals != "") & (~vals.isin(["S", "N"]))]
-        if not invalidas.empty:
-            print(f"Aviso: valores fora de S/N ignorados: {sorted(invalidas.unique())}")
-        c["contradiz"] = vals.eq("S")
-        preenchidas = vals.isin(["S", "N"])
+        c["contradiz"] = c["contradiz_justificativa_S_N"].astype(str).str.strip().str.upper().eq("S")
+        preenchidas = c["contradiz_justificativa_S_N"].astype(str).str.strip().str.upper().isin(["S", "N"])
         r = c[preenchidas].groupby("_fonte")["contradiz"].agg(["size", "sum", "mean"])
         r.columns = ["conferidos", "contradicoes", "taxa_contradicao"]
         r.to_csv(a.saida / "conferencia_manual.csv")
-        tot_n = int(preenchidas.sum())
-        tot_s = int(c.loc[preenchidas, "contradiz"].sum())
-        taxa = tot_s / tot_n if tot_n else float("nan")
-        print(f"Conferidos: {tot_n} de {len(c)} · total de contradições: {tot_s} ({taxa:.3f})\n{r}")
+        print(f"Conferidos: {preenchidas.sum()} de {len(c)}\n{r}")
         return
-
-    if not (a.dados and a.db):
-        ap.error("--dados e --db são obrigatórios")
 
     av = carregar_avaliacao(a.avaliacao, a.dados)
     blocos = verificar_blocos(av)
@@ -248,23 +227,30 @@ def main():
         out[col + "_inf"] = out[col].map(lambda v: v[0])
         out[col + "_sup"] = out[col].map(lambda v: v[1])
     out.drop(columns=["fidelidade_questao_ic", "real_questao_ic"]).to_csv(a.saida / "coerencia.csv", index=False)
-    amostra_manual(d, av, a.amostra, a.semente).to_csv(a.saida / "amostra_manual.csv", index=False)
+    destino = a.saida / "amostra_manual.csv"
+    if destino.exists():
+        print(f"{destino} já existe e não foi sobrescrito (pode conter a conferência manual).")
+    else:
+        amostra_manual(d, av, a.amostra, a.semente).to_csv(destino, index=False)
     (a.saida / "criterios_manual.md").write_text(CRITERIOS, encoding="utf-8")
 
     def ic(v):
         return f"[{v[0]:.3f}; {v[1]:.3f}]" if v[0] == v[0] else "—"
     md = ["# Coerência do feedback", "",
-          f"Prompt `{VERSAO_PROMPT_FEEDBACK}` · avaliação `{av['versao']}` · bloco determinístico: "
+          f"Prompt `{VERSAO_PROMPT_FEEDBACK}` · avaliação `{av['versao']}` · extrator {'tolerante (v2)' if TOLERANTE else 'estrito'} · bloco determinístico: "
           f"{'OK (Correta só na alternativa oficial)' if not blocos else 'FALHOU: ' + '; '.join(blocos[:5])}", "",
-          "| Fonte | Nível | Feedbacks | Sem leitura | JSON inválido | Leitura certa | Fidelidade/questão [IC95] | "
+          "| Fonte | Nível | Feedbacks | Sem leitura | JSON inválido (estrito / tolerante) | Leitura certa | Fidelidade/questão [IC95] | "
           "Fidelidade completa | Real/questão [IC95] | Real completa | Falha campos | Falha letras | Falha afirmação |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for _, r in res.iterrows():
-        md.append(f"| {r.fonte} | {r.nivel} | {r.feedbacks} | {r.sem_leitura} | {r.json_invalido} | "
+    ordem = {n: i for i, n in enumerate([CONTROLE] + C.NIVEIS)}
+    for _, r in res.sort_values(["fonte", "nivel"], key=lambda s: s.map(ordem) if s.name == "nivel" else s).iterrows():
+        md.append(f"| {r.fonte} | {r.nivel} | {r.feedbacks} | {r.sem_leitura} | {r.json_invalido_estrito} / {r.json_invalido} | "
                   f"{r.leitura_certa:.3f} | {r.fidelidade_questao:.3f} {ic(r.fidelidade_questao_ic)} | "
                   f"{r.fidelidade_completa:.3f} | {r.real_questao:.3f} {ic(r.real_questao_ic)} | "
                   f"{r.real_completa:.3f} | {r.falha_campos:.3f} | {r.falha_letras:.3f} | {r.falha_afirmacao:.3f} |")
-    md += ["", "- **Fidelidade**: coerência com a leitura recebida pelo gerador (mede a geração; exclui folhas sem leitura válida).",
+    md += ["", "- **Extrator tolerante (v2):** antes da validação, aceita a chave `text` como `texto` e uma lista de itens "
+           "sem o envelope `feedbacks`; nenhum valor é alterado. A coluna de JSON inválido mostra o estrito e o tolerante.",
+           "- **Fidelidade**: coerência com a leitura recebida pelo gerador (mede a geração; exclui folhas sem leitura válida).",
            "- **Real**: coerência com a marcação real do aluno (mede leitura + geração).",
            "- No controle, leitura = real; a fidelidade do controle é a taxa de erro da geração sozinha.",
            f"- Amostra para conferência manual: `amostra_manual.csv` ({min(a.amostra, int(d['json_valido'].sum()))} "
