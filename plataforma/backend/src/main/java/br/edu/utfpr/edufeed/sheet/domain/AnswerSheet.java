@@ -72,6 +72,12 @@ public class AnswerSheet {
     @Column
     private Integer score;
 
+    @Column(name = "feedback_attempts", nullable = false)
+    private int feedbackAttempts = 0;
+
+    @Column(name = "feedback_next_attempt_at")
+    private Instant feedbackNextAttemptAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewed_by")
     private AppUser reviewedBy;
@@ -157,9 +163,25 @@ public class AnswerSheet {
         this.lastError = null;
         this.processingStartedAt = null;
         this.score = null;
+        this.feedbackAttempts = 0;
+        this.feedbackNextAttemptAt = null;
         if (this.raFinal == null) {
             this.student = null;
         }
+    }
+
+    public void scheduleFeedbackRetry(int feedbackAttemptNumber, Instant nextAttemptAt) {
+        this.feedbackAttempts = feedbackAttemptNumber;
+        this.feedbackNextAttemptAt = nextAttemptAt;
+    }
+
+    public void completeFeedbackGeneration(int feedbackAttemptNumber) {
+        this.feedbackAttempts = feedbackAttemptNumber;
+        this.feedbackNextAttemptAt = null;
+    }
+
+    public void clearFeedbackRetrySchedule() {
+        this.feedbackNextAttemptAt = null;
     }
 
     public void recoverFromStuckProcessing(Instant now) {
@@ -250,6 +272,14 @@ public class AnswerSheet {
 
     public void setScore(Integer score) {
         this.score = score;
+    }
+
+    public int getFeedbackAttempts() {
+        return feedbackAttempts;
+    }
+
+    public Instant getFeedbackNextAttemptAt() {
+        return feedbackNextAttemptAt;
     }
 
     public Instant getCreatedAt() {

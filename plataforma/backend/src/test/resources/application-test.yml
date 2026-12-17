@@ -10,5 +10,11 @@ edufeed:
   vlm:
     provider: simulated
     gemini-api-key: ""
+    models:
+      gemma-4-31b-it:
+        rpm: 300
+        tpm: 500000
+        rpd: 14400
+        thinking-level: minimal
   queue:
     scheduler-enabled: false

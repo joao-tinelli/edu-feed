@@ -10,11 +10,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import br.edu.utfpr.edufeed.vlm.domain.VlmPurpose;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,6 +47,8 @@ public class SimulatedVlmProvider implements VlmProvider {
     private final ObjectMapper objectMapper;
     private final Map<String, KnownImageGroundTruth> knownBySha256;
     private final ConcurrentLinkedQueue<ScriptedAction> scriptedQueue = new ConcurrentLinkedQueue<>();
+    private final ConcurrentHashMap<VlmPurpose, ConcurrentLinkedQueue<ScriptedAction>> purposeQueues =
+            new ConcurrentHashMap<>();
     private final AtomicReference<VlmProviderException> persistentFailure = new AtomicReference<>();
 
     public SimulatedVlmProvider(ObjectMapper objectMapper) {
@@ -60,12 +64,23 @@ public class SimulatedVlmProvider implements VlmProvider {
         scriptedQueue.add(new ScriptedFailure(exception));
     }
 
+    public void enqueueRawOutputForPurpose(VlmPurpose purpose, String rawOutput) {
+        purposeQueues.computeIfAbsent(purpose, p -> new ConcurrentLinkedQueue<>())
+                .add(new ScriptedText(rawOutput));
+    }
+
+    public void enqueueFailureForPurpose(VlmPurpose purpose, VlmProviderException exception) {
+        purposeQueues.computeIfAbsent(purpose, p -> new ConcurrentLinkedQueue<>())
+                .add(new ScriptedFailure(exception));
+    }
+
     public void setPersistentFailure(VlmProviderException exception) {
         persistentFailure.set(exception);
     }
 
     public void clearScriptedActions() {
         scriptedQueue.clear();
+        purposeQueues.clear();
         persistentFailure.set(null);
     }
 
@@ -81,12 +96,16 @@ public class SimulatedVlmProvider implements VlmProvider {
             throw alwaysFail;
         }
 
-        ScriptedAction scripted = scriptedQueue.poll();
+        ConcurrentLinkedQueue<ScriptedAction> forPurpose = purposeQueues.get(request.purpose());
+        ScriptedAction scripted = (forPurpose != null) ? forPurpose.poll() : null;
+        if (scripted == null) {
+            scripted = scriptedQueue.poll();
+        }
         if (scripted instanceof ScriptedFailure failure) {
             throw failure.exception();
         }
         if (scripted instanceof ScriptedText text) {
-            return buildResponse(request.model(), text.rawOutput(), request.imageBytes() != null ? 1500 : 180);
+            return buildResponse(request.model(), text.rawOutput(), request.imageBytes() != null ? 1500 : 320);
         }
 
         return switch (request.purpose()) {
@@ -100,8 +119,8 @@ public class SimulatedVlmProvider implements VlmProvider {
                     1500);
             case FEEDBACK -> buildResponse(
                     request.model(),
-                    "{\"simulated\":true}",
-                    320);
+                    buildFeedbackJson(request.prompt()),
+                    1800);
         };
     }
 
@@ -187,6 +206,108 @@ public class SimulatedVlmProvider implements VlmProvider {
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+    private String buildFeedbackJson(String prompt) {
+        String marker = "DADOS DA PROVA DO ALUNO\n";
+        int idx = prompt == null ? -1 : prompt.indexOf(marker);
+        List<Map<String, Object>> feedbacks = new ArrayList<>(10);
+
+        if (idx >= 0) {
+            String dataSection = prompt.substring(idx + marker.length()).trim();
+            String[] blocks = dataSection.split("\\n\\n+");
+            for (String block : blocks) {
+                Map<String, Object> item = parseQuestionBlockToSimulatedFeedback(block);
+                if (item != null) {
+                    feedbacks.add(item);
+                }
+            }
+        }
+
+        if (feedbacks.size() != 10) {
+            feedbacks.clear();
+            for (int q = 1; q <= 10; q++) {
+                Map<String, Object> fallback = new LinkedHashMap<>();
+                fallback.put("questao", q);
+                fallback.put("marcada", "A");
+                fallback.put("correta", "A");
+                fallback.put("resultado", "ACERTOU");
+                fallback.put("texto", "Você acertou: a alternativa A é a correta.");
+                feedbacks.add(fallback);
+            }
+        }
+
+        try {
+            return objectMapper.writeValueAsString(Map.of("feedbacks", feedbacks));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static Map<String, Object> parseQuestionBlockToSimulatedFeedback(String block) {
+        int questao = -1;
+        String correta = "A";
+        String justCorreta = "";
+        String marcada = "A";
+        String resultado = "ACERTOU";
+        String motivo = "sem leitura";
+        String justMarcada = "";
+
+        for (String line : block.split("\\n")) {
+            if (line.startsWith("Questão ")) {
+                try {
+                    questao = Integer.parseInt(line.substring("Questão ".length()).trim());
+                } catch (NumberFormatException ignored) {
+                    return null;
+                }
+            } else if (line.startsWith("Correta: ")) {
+                String rest = line.substring("Correta: ".length());
+                if (rest.length() >= 2 && rest.charAt(1) == ')') {
+                    correta = rest.substring(0, 1);
+                }
+                int jIdx = rest.indexOf("— justificativa: ");
+                if (jIdx >= 0) {
+                    justCorreta = rest.substring(jIdx + "— justificativa: ".length()).trim();
+                }
+            } else if (line.startsWith("Marcada: ")) {
+                marcada = line.substring("Marcada: ".length()).trim();
+            } else if (line.startsWith("Situação: ")) {
+                String rest = line.substring("Situação: ".length()).trim();
+                int paren = rest.indexOf(" (");
+                if (paren >= 0 && rest.endsWith(")")) {
+                    resultado = rest.substring(0, paren).trim();
+                    motivo = rest.substring(paren + 2, rest.length() - 1).trim();
+                } else {
+                    resultado = rest;
+                }
+            } else if (line.startsWith("Justificativa da marcada: ")) {
+                String rest = line.substring("Justificativa da marcada: ".length());
+                int dash = rest.indexOf(" — ");
+                if (dash >= 0) {
+                    justMarcada = rest.substring(dash + 3).trim();
+                }
+            }
+        }
+
+        if (questao < 1) {
+            return null;
+        }
+
+        String texto = switch (resultado) {
+            case "ACERTOU" -> "Você acertou: a alternativa " + correta + " é a correta. " + justCorreta;
+            case "ERROU" -> "A alternativa " + marcada + " está errada. " + justMarcada
+                    + " A correta é a " + correta + "; revise o conteúdo.";
+            default -> "Sua resposta não pôde ser considerada (" + motivo + "). A correta é a "
+                    + correta + "; revise o conteúdo.";
+        };
+
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("questao", questao);
+        item.put("marcada", marcada);
+        item.put("correta", correta);
+        item.put("resultado", resultado);
+        item.put("texto", texto.trim());
+        return item;
     }
 
     private VlmResponse buildResponse(String model, String text, int inTokens) {

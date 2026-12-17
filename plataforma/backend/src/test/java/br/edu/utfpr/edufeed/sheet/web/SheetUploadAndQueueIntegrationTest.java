@@ -374,10 +374,11 @@ class SheetUploadAndQueueIntegrationTest extends IntegrationTestBase {
         AnswerSheet recovered = sheetRepository.findById(sheetId).orElseThrow();
         assertThat(recovered.getStatus()).isEqualTo(AnswerSheetStatus.AWAITING_REVIEW);
 
-        List<VlmCall> allSheetCalls = vlmCallRepository.findAll().stream()
+        List<VlmCall> allReadingCalls = vlmCallRepository.findAll().stream()
                 .filter(c -> sheetId == (c.getAnswerSheetId() == null ? -1L : c.getAnswerSheetId()))
+                .filter(c -> c.getPurpose() == VlmPurpose.READING)
                 .toList();
-        assertThat(allSheetCalls).hasSize(2);
+        assertThat(allReadingCalls).hasSize(2);
     }
 
     @Test

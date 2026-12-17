@@ -96,6 +96,20 @@ public interface AnswerSheetRepository extends JpaRepository<AnswerSheet, Long> 
             nativeQuery = true)
     List<Long> lockClaimableSheetIds(@Param("now") OffsetDateTime now, @Param("limit") int limit);
 
+    @Query(
+            value = """
+                    SELECT id
+                    FROM answer_sheet
+                    WHERE status = 'AWAITING_REVIEW'
+                      AND feedback_next_attempt_at IS NOT NULL
+                      AND feedback_next_attempt_at <= :now
+                    ORDER BY feedback_next_attempt_at ASC, id ASC
+                    FOR UPDATE SKIP LOCKED
+                    LIMIT :limit
+                    """,
+            nativeQuery = true)
+    List<Long> lockClaimableFeedbackRetrySheetIds(@Param("now") OffsetDateTime now, @Param("limit") int limit);
+
     @Query("""
             select s from AnswerSheet s
             where s.status = br.edu.utfpr.edufeed.sheet.domain.AnswerSheetStatus.PROCESSING

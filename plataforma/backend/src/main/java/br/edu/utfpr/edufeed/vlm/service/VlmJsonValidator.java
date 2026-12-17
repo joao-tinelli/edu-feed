@@ -54,15 +54,22 @@ public class VlmJsonValidator {
         }
         try {
             JsonNode node = objectMapper.readTree(candidate.get());
-            JsonSchema schema = loadSchema(schemaResourceName);
-            Set<ValidationMessage> errors = schema.validate(node);
-            if (!errors.isEmpty()) {
+            if (!validateNode(node, schemaResourceName)) {
                 return Optional.empty();
             }
             return Optional.of(node);
         } catch (IOException ex) {
             return Optional.empty();
         }
+    }
+
+    public boolean validateNode(JsonNode node, String schemaResourceName) {
+        if (node == null) {
+            return false;
+        }
+        JsonSchema schema = loadSchema(schemaResourceName);
+        Set<ValidationMessage> errors = schema.validate(node);
+        return errors.isEmpty();
     }
 
     private JsonSchema loadSchema(String schemaResourceName) {

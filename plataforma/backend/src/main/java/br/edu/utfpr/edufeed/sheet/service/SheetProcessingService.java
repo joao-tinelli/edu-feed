@@ -12,6 +12,7 @@ import java.util.Optional;
 import br.edu.utfpr.edufeed.classroom.domain.Student;
 import br.edu.utfpr.edufeed.classroom.repository.StudentRepository;
 import br.edu.utfpr.edufeed.common.config.LayoutSpec;
+import br.edu.utfpr.edufeed.feedback.service.SheetFeedbackService;
 import br.edu.utfpr.edufeed.reading.domain.Reading;
 import br.edu.utfpr.edufeed.reading.domain.ReadingAnswer;
 import br.edu.utfpr.edufeed.reading.repository.ReadingRepository;
@@ -77,6 +78,7 @@ public class SheetProcessingService {
     private final VlmCallRecorder vlmCallRecorder;
     private final VlmCostCalculator vlmCostCalculator;
     private final List<SheetPostReadingHook> postReadingHooks;
+    private final SheetFeedbackService sheetFeedbackService;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
@@ -94,6 +96,7 @@ public class SheetProcessingService {
             VlmCallRecorder vlmCallRecorder,
             VlmCostCalculator vlmCostCalculator,
             List<SheetPostReadingHook> postReadingHooks,
+            SheetFeedbackService sheetFeedbackService,
             TransactionTemplate transactionTemplate,
             Clock clock) {
         this.sheetRepository = sheetRepository;
@@ -109,6 +112,7 @@ public class SheetProcessingService {
         this.vlmCallRecorder = vlmCallRecorder;
         this.vlmCostCalculator = vlmCostCalculator;
         this.postReadingHooks = postReadingHooks == null ? List.of() : List.copyOf(postReadingHooks);
+        this.sheetFeedbackService = sheetFeedbackService;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
     }
@@ -259,6 +263,14 @@ public class SheetProcessingService {
 
         log.info("Leitura da folha concluída (sheetId={}, vlmCallId={}, jsonValid={}, raValid={})",
                 sheetId, savedCall.getId(), parsed.jsonValid(), parsed.raFormatValid());
+
+        if (parsed.jsonValid()) {
+            try {
+                sheetFeedbackService.generateInitialOrBackgroundFeedback(sheetId);
+            } catch (RuntimeException ex) {
+                log.error("Erro inesperado ao gerar feedback inicial da folha (sheetId={})", sheetId, ex);
+            }
+        }
     }
 
     private void handleProviderFailure(

@@ -43,4 +43,22 @@ public class SheetClaimService {
         sheetRepository.flush();
         return ids;
     }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public List<Long> claimNextFeedbackRetryBatch(int batchSize) {
+        Instant now = clock.instant();
+        List<Long> ids = sheetRepository.lockClaimableFeedbackRetrySheetIds(
+                OffsetDateTime.ofInstant(now, ZoneOffset.UTC),
+                Math.max(1, batchSize));
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Instant leaseUntil = now.plus(SheetQueueWorker.STUCK_PROCESSING_TIMEOUT);
+        List<AnswerSheet> claimed = sheetRepository.findAllById(ids);
+        for (AnswerSheet sheet : claimed) {
+            sheet.scheduleFeedbackRetry(sheet.getFeedbackAttempts(), leaseUntil);
+        }
+        sheetRepository.flush();
+        return ids;
+    }
 }

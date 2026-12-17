@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import br.edu.utfpr.edufeed.feedback.service.SheetFeedbackService;
 import br.edu.utfpr.edufeed.sheet.domain.AnswerSheet;
 import br.edu.utfpr.edufeed.sheet.repository.AnswerSheetRepository;
 import jakarta.annotation.PreDestroy;
@@ -31,6 +32,7 @@ public class SheetQueueWorker {
 
     private final SheetClaimService claimService;
     private final SheetProcessingService processingService;
+    private final SheetFeedbackService feedbackService;
     private final AnswerSheetRepository sheetRepository;
     private final Clock clock;
     private final int batchSize;
@@ -39,12 +41,14 @@ public class SheetQueueWorker {
     public SheetQueueWorker(
             SheetClaimService claimService,
             SheetProcessingService processingService,
+            SheetFeedbackService feedbackService,
             AnswerSheetRepository sheetRepository,
             Clock clock,
             @Value("${edufeed.queue.worker-threads:2}") int workerThreads,
             @Value("${edufeed.queue.batch-size:4}") int batchSize) {
         this.claimService = claimService;
         this.processingService = processingService;
+        this.feedbackService = feedbackService;
         this.sheetRepository = sheetRepository;
         this.clock = clock;
         this.batchSize = Math.max(1, batchSize);
@@ -57,22 +61,28 @@ public class SheetQueueWorker {
     }
 
     /**
-     * Executa uma passada do agendador: reserva até {@code batchSize} folhas prontas na fila e
-     * processa-as no pool limitado de trabalhadores, aguardando a conclusão do lote antes da próxima passada.
+     * Executa uma passada do agendador: reserva até {@code batchSize} folhas prontas na fila (e retentativas de feedback em segundo plano)
+     * e processa-as no pool limitado de trabalhadores, aguardando a conclusão do lote antes da próxima passada.
      */
     public int pollAndProcessBatch() {
         List<Long> claimedIds = claimService.claimNextBatch(batchSize);
-        if (claimedIds.isEmpty()) {
+        List<Long> feedbackRetryIds = claimService.claimNextFeedbackRetryBatch(batchSize);
+        if (claimedIds.isEmpty() && feedbackRetryIds.isEmpty()) {
             return 0;
         }
-        List<CompletableFuture<Void>> futures = new ArrayList<>(claimedIds.size());
+        List<CompletableFuture<Void>> futures = new ArrayList<>(claimedIds.size() + feedbackRetryIds.size());
         for (Long sheetId : claimedIds) {
             futures.add(CompletableFuture.runAsync(
                     () -> processingService.processClaimedSheet(sheetId),
                     workerPool));
         }
+        for (Long sheetId : feedbackRetryIds) {
+            futures.add(CompletableFuture.runAsync(
+                    () -> feedbackService.generateInitialOrBackgroundFeedback(sheetId),
+                    workerPool));
+        }
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
-        return claimedIds.size();
+        return claimedIds.size() + feedbackRetryIds.size();
     }
 
     /**

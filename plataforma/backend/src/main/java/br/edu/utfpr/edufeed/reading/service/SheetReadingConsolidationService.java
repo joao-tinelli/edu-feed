@@ -16,6 +16,7 @@ import br.edu.utfpr.edufeed.assessment.domain.Question;
 import br.edu.utfpr.edufeed.assessment.repository.AssessmentRepository;
 import br.edu.utfpr.edufeed.assessment.repository.QuestionRepository;
 import br.edu.utfpr.edufeed.common.config.LayoutSpec;
+import br.edu.utfpr.edufeed.feedback.repository.QuestionFeedbackRepository;
 import br.edu.utfpr.edufeed.reading.domain.Mark;
 import br.edu.utfpr.edufeed.reading.domain.Reading;
 import br.edu.utfpr.edufeed.reading.domain.ReadingAnswer;
@@ -47,6 +48,7 @@ public class SheetReadingConsolidationService implements SheetPostReadingHook {
     private final AnswerSheetRepository sheetRepository;
     private final SheetAnswerRepository sheetAnswerRepository;
     private final ReviewFlagRepository reviewFlagRepository;
+    private final QuestionFeedbackRepository questionFeedbackRepository;
     private final ScoreCalculator scoreCalculator;
     private final LayoutSpec layoutSpec;
     private final Clock clock;
@@ -58,6 +60,7 @@ public class SheetReadingConsolidationService implements SheetPostReadingHook {
             AnswerSheetRepository sheetRepository,
             SheetAnswerRepository sheetAnswerRepository,
             ReviewFlagRepository reviewFlagRepository,
+            QuestionFeedbackRepository questionFeedbackRepository,
             ScoreCalculator scoreCalculator,
             LayoutSpec layoutSpec,
             Clock clock,
@@ -67,6 +70,7 @@ public class SheetReadingConsolidationService implements SheetPostReadingHook {
         this.sheetRepository = sheetRepository;
         this.sheetAnswerRepository = sheetAnswerRepository;
         this.reviewFlagRepository = reviewFlagRepository;
+        this.questionFeedbackRepository = questionFeedbackRepository;
         this.scoreCalculator = scoreCalculator;
         this.layoutSpec = layoutSpec;
         this.clock = clock;
@@ -120,8 +124,10 @@ public class SheetReadingConsolidationService implements SheetPostReadingHook {
         assessmentRepository.findByIdForUpdate(assessmentId);
 
         sheetAnswerRepository.deleteAllByAnswerSheetId(sheet.getId());
+        questionFeedbackRepository.deleteAllByAnswerSheetId(sheet.getId());
         reviewFlagRepository.deleteAllByAnswerSheetId(sheet.getId());
         sheetRepository.flush();
+        questionFeedbackRepository.flush();
         reviewFlagRepository.flush();
 
         reconcileAssessmentDuplicateFlags(assessmentId, clock.instant());
